@@ -1,0 +1,49 @@
+# Build output
+target/
+dist/
+dist-ssr/
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+*.out.log
+*.err.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local environment
+*.local
+.env
+.env.*
+
+# Office temporary lock files
+~$*
+
+# Runtime uploads
+upload/
+
+# Generated thesis/render artifacts and bundled local dependencies
+__pycache__/
+*.py[cod]
+thesis_assets/pydeps/
+thesis_assets/render_*/
+thesis_assets/**/pages/
+thesis_assets/**/contact-*.png
+thesis_assets/**/*.pdf
+
+# Codex planning scratch files
+task_plan.md
+findings.md
+progress.md

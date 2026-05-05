@@ -1,0 +1,22 @@
+推荐使用：谷歌浏览器
+
+
+后台地址：
+如不使用npm运行管理系统，可访问: http://localhost:8080/springbooton398/admin/dist/index.html，注意：这种方式访问的话，如果修改了管理系统的代码，需要重新build，不修改代码无影响
+如通过npm run serve运行管理系统，访问: http://localhost:8081/
+
+前台地址：http://localhost:8080/springbooton398/front/index.html
+
+管理员： admin/admin
+用户： user1/123456
+
+目录结构说明：
+src/main/java: java文件源码
+src/resources/admin: 管理系统前端源码
+src/resources/front: 前端源码
+
+备注：运行时项目路径不要有中文、特殊字符
+
+
+
+

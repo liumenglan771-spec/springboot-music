@@ -1,0 +1,37 @@
+server:
+  port: 8088
+  servlet:
+    context-path: /springbooton398
+
+spring:
+  application:
+    name: springbooton398-backend-v4
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/springbooton398?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:00000000}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: ${APP_MAX_FILE_SIZE:300MB}
+      max-request-size: ${APP_MAX_REQUEST_SIZE:320MB}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  auth:
+    token-expire-days: ${APP_TOKEN_EXPIRE_DAYS:7}
+  cors:
+    allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:8088,http://127.0.0.1:8088}
+  migration:
+    frontend-base-url: http://localhost:8088/springbooton398/app/index.html#/discover
+    legacy-backend-base-url: http://localhost:8080/springbooton398
+  upload-dir: ${APP_UPLOAD_DIR:E:/javaCode/springbooton398/upload}

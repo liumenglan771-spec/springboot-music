@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2300" height="1180" viewBox="0 0 2300 1180">
+<rect x="0" y="0" width="100%" height="100%" fill="white"/>
+<defs><marker id="arrow" markerWidth="12" markerHeight="8" refX="11" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,4 L0,8 Z" fill="#222222"/></marker></defs>
+<path d="M430,144 L495,144 L495,234 L560,234" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M430,324 L495,324 L495,234 L560,234" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M430,324 L495,324 L495,564 L560,564" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M430,564 L495,564 L495,564 L560,564" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M920,564 L985,564 L985,344 L1050,344" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M920,564 L985,564 L985,564 L1050,564" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M920,564 L985,564 L985,784 L1050,784" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M1410,344 L1475,344 L1475,234 L1540,234" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M1410,344 L1475,344 L1475,424 L1540,424" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M1410,344 L1475,344 L1475,614 L1540,614" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M1410,784 L1645,784 L1645,784 L1880,784" fill="none" stroke="#222222" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="70" y="80" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="250.0" y="114.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">users</text>
+<text x="250.0" y="147.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（管理员表）</text>
+<text x="250.0" y="180.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于保存管理员账号</text>
+<rect x="70" y="260" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="250.0" y="294.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">yonghu</text>
+<text x="250.0" y="327.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（用户表）</text>
+<text x="250.0" y="360.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录普通用户资料</text>
+<rect x="70" y="500" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="250.0" y="534.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">yinlefenlei</text>
+<text x="250.0" y="567.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（音乐分类表）</text>
+<text x="250.0" y="600.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于输入音乐分类</text>
+<rect x="70" y="840" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="250.0" y="874.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">news</text>
+<text x="250.0" y="907.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（音乐资讯表）</text>
+<text x="250.0" y="940.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于发布平台资讯</text>
+<rect x="500" y="840" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="680.0" y="874.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">config</text>
+<text x="680.0" y="907.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（配置表）</text>
+<text x="680.0" y="940.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于维护轮播和配置</text>
+<rect x="560" y="170" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="740.0" y="204.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">token</text>
+<text x="740.0" y="237.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（登录凭证表）</text>
+<text x="740.0" y="270.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于保存登录会话</text>
+<rect x="560" y="500" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="740.0" y="534.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">yinlefenxiang</text>
+<text x="740.0" y="567.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（音乐分享表）</text>
+<text x="740.0" y="600.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于保存原创歌曲信息</text>
+<rect x="1050" y="280" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1230.0" y="314.5" font-family="SimHei, SimSun, sans-serif" font-size="20" text-anchor="middle" fill="black">discussyinlefenxiang</text>
+<text x="1230.0" y="347.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（歌曲评论表）</text>
+<text x="1230.0" y="380.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录歌曲评论</text>
+<rect x="1050" y="500" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1230.0" y="534.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">storeup</text>
+<text x="1230.0" y="567.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（收藏点赞表）</text>
+<text x="1230.0" y="600.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录收藏点赞</text>
+<rect x="1050" y="720" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1230.0" y="754.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">jubao</text>
+<text x="1230.0" y="787.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（举报表）</text>
+<text x="1230.0" y="820.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录作品或评论举报</text>
+<rect x="1540" y="170" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1720.0" y="204.5" font-family="SimHei, SimSun, sans-serif" font-size="22" text-anchor="middle" fill="black">music_comment_like</text>
+<text x="1720.0" y="237.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（评论点赞表）</text>
+<text x="1720.0" y="270.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录评论点赞</text>
+<rect x="1540" y="360" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1720.0" y="394.5" font-family="SimHei, SimSun, sans-serif" font-size="20" text-anchor="middle" fill="black">music_comment_reply</text>
+<text x="1720.0" y="427.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（评论回复表）</text>
+<text x="1720.0" y="460.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录评论回复</text>
+<rect x="1540" y="550" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="1720.0" y="584.5" font-family="SimHei, SimSun, sans-serif" font-size="20" text-anchor="middle" fill="black">music_comment_report</text>
+<text x="1720.0" y="617.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（评论举报表）</text>
+<text x="1720.0" y="650.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录评论举报</text>
+<rect x="1880" y="720" width="360" height="128" fill="white" stroke="#222222" stroke-width="3"/>
+<text x="2060.0" y="754.5" font-family="SimHei, SimSun, sans-serif" font-size="20" text-anchor="middle" fill="black">music_notification_read</text>
+<text x="2060.0" y="787.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">（通知已读表）</text>
+<text x="2060.0" y="820.5" font-family="SimHei, SimSun, sans-serif" font-size="25" text-anchor="middle" fill="black">用于记录通知已读状态</text>
+</svg>
