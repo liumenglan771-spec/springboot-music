@@ -107,25 +107,9 @@
             :sortable="contents.tableSortable"
             :align="contents.tableAlign"
             :header-align="contents.tableAlign"
-            prop="categories"
-            label="音乐分类"
-            min-width="100"
-          />
-          <el-table-column
-            :sortable="contents.tableSortable"
-            :align="contents.tableAlign"
-            :header-align="contents.tableAlign"
             prop="yinlemingcheng"
             label="音乐名称"
             min-width="120"
-          />
-          <el-table-column
-            :sortable="contents.tableSortable"
-            :align="contents.tableAlign"
-            :header-align="contents.tableAlign"
-            prop="quyu"
-            label="区域"
-            min-width="90"
           />
           <el-table-column
             :sortable="contents.tableSortable"
@@ -466,11 +450,12 @@ function getTableActions(row) {
       key: "reject",
       show: isAuth("songs", "审核") && row.audit_status !== "rejected",
       type: "danger",
-      iconFlag: contents.tableBtnIcon,
+      iconFlag: "0",
       iconPosition: contents.tableBtnIconPosition,
-      iconName: "el-icon-close",
-      fontFlag: "0",
-      label: "驳回",
+      iconName: "",
+      fontFlag: "1",
+      label: "×",
+      title: "驳回",
       onClick: () => auditSong(row, "rejected"),
     },
     {
