@@ -10,7 +10,7 @@ const menu = {
             child: [
               {
                 appFrontIcon: "cuIcon-qrcode",
-                buttons: ["新增", "查看", "修改", "删除", "查看评论"],
+                buttons: ["新增", "查看", "修改", "删除", "查看评论", "审核"],
                 menu: "音乐分享",
                 menuJump: "List",
                 tableName: "songs",

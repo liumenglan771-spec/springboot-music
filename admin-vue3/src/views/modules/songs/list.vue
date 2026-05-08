@@ -39,6 +39,15 @@
             placeholder="请选择区域"
             :options="quyuOptions"
           />
+          <admin-search-select-field
+            v-model="searchForm.audit_status"
+            item-class="select"
+            label="审核状态"
+            placeholder="请选择审核状态"
+            :options="auditStatusOptions"
+            option-label-key="label"
+            option-value-key="value"
+          />
           <admin-search-actions
             :icon-flag="contents.searchBtnIcon"
             :icon-position="contents.searchBtnIconPosition"
@@ -150,7 +159,20 @@
             min-width="120"
           />
           <el-table-column
-            width="220"
+            :align="contents.tableAlign"
+            :header-align="contents.tableAlign"
+            prop="audit_status"
+            label="审核状态"
+            min-width="100"
+          >
+            <template #default="scope">
+              <el-tag :type="auditStatusTagType(scope.row.audit_status)">
+                {{ auditStatusText(scope.row.audit_status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column
+            width="300"
             :align="contents.tableAlign"
             :header-align="contents.tableAlign"
             label="操作"
@@ -212,11 +234,17 @@ const tableHeight = ref(460);
 
 const categoryOptions = ref([]);
 const quyuOptions = ref([]);
+const auditStatusOptions = [
+  { value: "pending", label: "待审核" },
+  { value: "approved", label: "已通过" },
+  { value: "rejected", label: "已驳回" },
+];
 const initialSearch = () => ({
   key: "",
   categories: "",
   yinlemingcheng: "",
   quyu: "",
+  audit_status: "",
 });
 
 const contents = reactive({"searchBtnFontColor":"rgba(0, 0, 0, 1)","pagePosition":"2","inputFontSize":"14px","inputBorderRadius":"4px","tableBtnDelFontColor":"#333","tableBtnIconPosition":"1","searchBtnHeight":"40px","tableBgColor":"#f5f5f5","inputIconColor":"#C0C4CC","searchBtnBorderRadius":"4px","tableStripe":false,"btnAdAllWarnFontColor":"#333","tableBtnDelBgColor":"rgba(255, 5, 5, 0.24)","searchBtnIcon":"0","tableSize":"medium","searchBtnBorderStyle":"solid solid dashed","text":{"padding":"0px 20px 0px 20px","boxShadow":"0 0 6px rgba(0,0,0,.1)","margin":"0 auto","borderColor":"rgba(255, 255, 255, 1)","backgroundColor":"rgba(250, 212, 0, 1)","color":"#333","borderRadius":"6px","borderWidth":"8px","width":"80%","lineHeight":"450px","fontSize":"24px","borderStyle":"solid solid dashed"},"tableSelection":true,"searchBtnBorderWidth":"5px","tableContentFontSize":"14px","searchBtnBgColor":"rgba(250, 212, 0, 0.79)","inputTitleSize":"14px","btnAdAllBorderColor":"rgba(255, 255, 255, 1)","pageJumper":false,"btnAdAllIconPosition":"1","searchBoxPosition":"2","tableBtnDetailFontColor":"#333","tableBtnHeight":"40px","pagePager":true,"searchBtnBorderColor":"rgba(255, 255, 255, 1)","tableHeaderFontColor":"rgba(18, 18, 18, 1)","inputTitle":"1","tableBtnBorderRadius":"4px","btnAdAllFont":"1","btnAdAllDelFontColor":"#333","tableBtnIcon":"1","btnAdAllHeight":"40px","btnAdAllWarnBgColor":"rgba(220, 223, 230, 0.53)","btnAdAllBorderWidth":"1px 1px 4px 1px","tableStripeFontColor":"#606266","tableBtnBorderStyle":"solid solid dashed","inputHeight":"40px","btnAdAllBorderRadius":"4px","btnAdAllDelBgColor":"rgba(220, 223, 230, 0.53)","pagePrevNext":true,"btnAdAllAddBgColor":"rgba(220, 223, 230, 0.53)","searchBtnFont":"1","tableIndex":true,"btnAdAllIcon":"1","tableSortable":false,"pageSizes":false,"tableFit":true,"pageBtnBG":false,"searchBtnFontSize":"14px","tableBtnEditBgColor":"rgba(255, 215, 0, 0.17)","box":{"padding":"10px 20px","boxShadow":"0 0 6px rgba(0,0,0,0)","flag":1,"backgroundImage":"","background":"#fff"},"inputBorderWidth":"1px","inputFontPosition":"2","inputFontColor":"#333","pageEachNum":10,"tableHeaderBgColor":"rgba(236, 238, 242, 1)","inputTitleColor":"#333","btnAdAllBoxPosition":"1","tableBtnDetailBgColor":"rgba(236, 238, 242, 1)","inputIcon":"0","searchBtnIconPosition":"1","btnAdAllFontSize":"14px","inputBorderStyle":"solid","tableHoverFontColor":"#333","inputBgColor":"#fff","pageStyle":true,"pageTotal":false,"btnAdAllAddFontColor":"#333","tableBtnFont":"1","tableContentFontColor":"#606266","inputBorderColor":"#DCDFE6","tableShowHeader":true,"tableHoverBgColor":"#f5f5f5","tableBtnFontSize":"14px","tableBtnBorderColor":"rgba(254, 254, 254, 1)","inputIconPosition":"1","tableBorder":true,"btnAdAllBorderStyle":"solid solid dashed","tableBtnBorderWidth":"1px 1px 3px 1px","tableStripeBgColor":"#F5F7FA","tableBtnEditFontColor":"#333","tableAlign":"center"});
@@ -298,6 +326,9 @@ const {
     if (searchForm.quyu) {
       params.quyu = searchForm.quyu;
     }
+    if (searchForm.audit_status) {
+      params.audit_status = searchForm.audit_status;
+    }
     const { data } = await http({
       url: "songs/page",
       method: "get",
@@ -328,6 +359,44 @@ function clearRouteFilters() {
 
 function commentListHandler(id) {
   router.push({ path: "/comments", query: { refid: id } });
+}
+
+function auditStatusText(status) {
+  if (status === "approved") return "已通过";
+  if (status === "rejected") return "已驳回";
+  return "待审核";
+}
+
+function auditStatusTagType(status) {
+  if (status === "approved") return "success";
+  if (status === "rejected") return "danger";
+  return "warning";
+}
+
+async function auditSong(row, status) {
+  const actionText = status === "approved" ? "通过" : "驳回";
+  try {
+    await ElMessageBox.confirm(`确认${actionText}作品《${row.yinlemingcheng || "未命名作品"}》吗？`, "审核确认", {
+      confirmButtonText: actionText,
+      cancelButtonText: "取消",
+      type: status === "approved" ? "success" : "warning",
+    });
+  } catch {
+    return;
+  }
+
+  const { data } = await http({
+    url: "songs/audit",
+    method: "post",
+    data: { id: row.id, audit_status: status },
+  });
+  if (data && data.code === 0) {
+    row.audit_status = status;
+    ElMessage.success(`已${actionText}`);
+    getDataList();
+    return;
+  }
+  ElMessage.error(data?.msg || "审核失败");
 }
 
 function deleteHandler(id) {
@@ -381,6 +450,28 @@ function getTableActions(row) {
       fontFlag: "0",
       label: "查看评论",
       onClick: () => commentListHandler(row.id),
+    },
+    {
+      key: "approve",
+      show: isAuth("songs", "审核") && row.audit_status !== "approved",
+      type: "success",
+      iconFlag: contents.tableBtnIcon,
+      iconPosition: contents.tableBtnIconPosition,
+      iconName: "el-icon-check",
+      fontFlag: "0",
+      label: "通过",
+      onClick: () => auditSong(row, "approved"),
+    },
+    {
+      key: "reject",
+      show: isAuth("songs", "审核") && row.audit_status !== "rejected",
+      type: "danger",
+      iconFlag: contents.tableBtnIcon,
+      iconPosition: contents.tableBtnIconPosition,
+      iconName: "el-icon-close",
+      fontFlag: "0",
+      label: "驳回",
+      onClick: () => auditSong(row, "rejected"),
     },
     {
       key: "edit",
@@ -492,6 +583,7 @@ watch(showFlag, (visible) => {
     grid-auto-columns: 36px;
     gap: 6px;
     justify-content: center;
+    align-items: center;
   }
 
   & :deep(.el-button--success),

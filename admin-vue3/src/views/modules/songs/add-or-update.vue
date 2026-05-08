@@ -175,6 +175,88 @@
         <div v-else class="plain-text">{{ ruleForm.jianjie || '-' }}</div>
       </el-form-item>
 
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item label="审核状态" prop="audit_status">
+            <el-select
+              v-if="type !== 'info'"
+              v-model="ruleForm.audit_status"
+              placeholder="请选择审核状态"
+              :disabled="ro.audit_status"
+            >
+              <el-option label="待审核" value="pending" />
+              <el-option label="已通过" value="approved" />
+              <el-option label="已驳回" value="rejected" />
+            </el-select>
+            <el-input v-else :model-value="auditStatusText(ruleForm.audit_status)" readonly />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="原创声明" prop="original_claim">
+            <el-select
+              v-if="type !== 'info'"
+              v-model="ruleForm.original_claim"
+              placeholder="请选择原创声明"
+              :disabled="ro.original_claim"
+            >
+              <el-option label="本人原创" value="original" />
+              <el-option label="翻唱/改编" value="cover" />
+              <el-option label="已获授权" value="authorized" />
+              <el-option label="来源不明" value="unknown" />
+            </el-select>
+            <el-input v-else :model-value="originalClaimText(ruleForm.original_claim)" readonly />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="授权类型" prop="license_type">
+            <el-select
+              v-if="type !== 'info'"
+              v-model="ruleForm.license_type"
+              placeholder="请选择授权类型"
+              :disabled="ro.license_type"
+            >
+              <el-option label="原创自有版权" value="original" />
+              <el-option label="CC 授权" value="cc" />
+              <el-option label="授权使用" value="authorized" />
+              <el-option label="独家授权" value="exclusive" />
+              <el-option label="非独家授权" value="nonexclusive" />
+            </el-select>
+            <el-input v-else :model-value="licenseTypeText(ruleForm.license_type)" readonly />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="授权到期" prop="license_expire_time">
+            <el-date-picker
+              v-if="type !== 'info'"
+              v-model="ruleForm.license_expire_time"
+              type="date"
+              value-format="YYYY-MM-DD"
+              format="YYYY 年 MM 月 DD 日"
+              placeholder="长期有效可不填"
+              :disabled="ro.license_expire_time"
+            />
+            <el-input v-else v-model="ruleForm.license_expire_time" readonly placeholder="长期有效" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-form-item label="版权说明" prop="copyright_statement">
+        <template v-if="type !== 'info'">
+          <el-input
+            v-model="ruleForm.copyright_statement"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入版权说明、授权来源或原创承诺"
+            maxlength="500"
+            show-word-limit
+          />
+        </template>
+        <div v-else class="plain-text">{{ ruleForm.copyright_statement || '-' }}</div>
+      </el-form-item>
+
       <el-form-item class="btn-row">
         <el-button v-if="type !== 'info'" type="primary" @click="onSubmit">提交</el-button>
         <el-button v-if="type !== 'info'" @click="back">取消</el-button>
@@ -233,7 +315,12 @@ const initialRo = () => ({
   crazilynum: false,
   clicktime: false,
   clicknum: false,
-  userid: false
+  userid: false,
+  copyright_statement: false,
+  license_type: false,
+  license_expire_time: false,
+  audit_status: false,
+  original_claim: false
 })
 
 const initialForm = () => ({
@@ -250,7 +337,12 @@ const initialForm = () => ({
   yonghuzhanghao: '',
   yonghuxingming: '',
   clicktime: '',
-  userid: ''
+  userid: '',
+  copyright_statement: '',
+  license_type: 'original',
+  license_expire_time: '',
+  audit_status: 'approved',
+  original_claim: 'original'
 })
 
 const ro = reactive(initialRo())
@@ -272,7 +364,12 @@ const rules = {
   crazilynum: [],
   clicktime: [],
   clicknum: [],
-  userid: []
+  userid: [],
+  copyright_statement: [],
+  license_type: [],
+  license_expire_time: [],
+  audit_status: [],
+  original_claim: []
 }
 
 const loadSession = async () => {
@@ -328,6 +425,33 @@ const normalizeUploads = () => {
 
 const download = (file) => {
   window.open(file)
+}
+
+const auditStatusText = (status) => {
+  if (status === 'approved') return '已通过'
+  if (status === 'rejected') return '已驳回'
+  return '待审核'
+}
+
+const originalClaimText = (value) => {
+  const map = {
+    original: '本人原创',
+    cover: '翻唱/改编',
+    authorized: '已获授权',
+    unknown: '来源不明'
+  }
+  return map[value] || map.original
+}
+
+const licenseTypeText = (value) => {
+  const map = {
+    original: '原创自有版权',
+    cc: 'CC 授权',
+    authorized: '授权使用',
+    exclusive: '独家授权',
+    nonexclusive: '非独家授权'
+  }
+  return map[value] || map.original
 }
 
 const submitValidated = async (crossObj) => {
@@ -419,7 +543,12 @@ const init = async (currentId, currentType) => {
       'crazilynum',
       'clicktime',
       'clicknum',
-      'userid'
+      'userid',
+      'copyright_statement',
+      'license_type',
+      'license_expire_time',
+      'audit_status',
+      'original_claim'
     ])
   }
 

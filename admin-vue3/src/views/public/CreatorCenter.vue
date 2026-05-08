@@ -136,6 +136,7 @@
               <th>{{ T.colAlbum }}</th>
               <th>{{ activeTab === 'favorites' ? T.colLike : T.colAction }}</th>
               <th>{{ T.colDuration }}</th>
+              <th v-if="activeTab === 'works'">{{ T.auditStatus }}</th>
               <th>{{ activeTab === 'favorites' ? T.colFavoriteTime : T.colPublishTime }}</th>
             </tr>
             <tr v-else>
@@ -168,6 +169,11 @@
                   </div>
                 </td>
                 <td>{{ durationText(item.id) }}</td>
+                <td v-if="activeTab === 'works'">
+                  <span class="status-pill" :class="auditStatusClass(item.audit_status)">
+                    {{ auditStatusText(item.audit_status) }}
+                  </span>
+                </td>
                 <td>{{ formatDate(activeTab === "favorites" ? item.favoriteAddtime : item.fabushijian || item.addtime) }}</td>
               </tr>
             </template>
@@ -183,7 +189,7 @@
               </tr>
             </template>
             <tr v-if="emptyRow">
-              <td colspan="6" class="empty">{{ emptyText }}</td>
+              <td :colspan="emptyColspan" class="empty">{{ emptyText }}</td>
             </tr>
           </tbody>
         </table>
@@ -219,6 +225,44 @@
           </el-form-item>
           <el-form-item :label="T.formIntro">
             <el-input v-model="publishForm.jianjie" type="textarea" :rows="3" />
+          </el-form-item>
+          <div class="rights-grid">
+            <el-form-item :label="T.formOriginalClaim">
+              <el-select v-model="publishForm.original_claim" style="width: 100%">
+                <el-option :label="T.claimOriginal" value="original" />
+                <el-option :label="T.claimCover" value="cover" />
+                <el-option :label="T.claimAuthorized" value="authorized" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="T.formLicenseType">
+              <el-select v-model="publishForm.license_type" style="width: 100%">
+                <el-option :label="T.licenseOriginal" value="original" />
+                <el-option :label="T.licenseCc" value="cc" />
+                <el-option :label="T.licenseAuthorized" value="authorized" />
+                <el-option :label="T.licenseExclusive" value="exclusive" />
+                <el-option :label="T.licenseNonexclusive" value="nonexclusive" />
+              </el-select>
+            </el-form-item>
+          </div>
+          <el-form-item :label="T.formLicenseExpire">
+            <el-date-picker
+              v-model="publishForm.license_expire_time"
+              type="date"
+              value-format="YYYY-MM-DD"
+              format="YYYY 年 MM 月 DD 日"
+              style="width: 100%"
+              :placeholder="T.formLicenseExpirePlaceholder"
+            />
+          </el-form-item>
+          <el-form-item :label="T.formCopyright">
+            <el-input
+              v-model="publishForm.copyright_statement"
+              type="textarea"
+              :rows="2"
+              :placeholder="T.formCopyrightPlaceholder"
+              maxlength="500"
+              show-word-limit
+            />
           </el-form-item>
           <div class="upload-row">
             <label class="upload-item">
@@ -319,6 +363,10 @@ const T = {
   colDuration: "\u65f6\u957f",
   colFavoriteTime: "\u6536\u85cf\u65f6\u95f4",
   colPublishTime: "\u53d1\u5e03\u65f6\u95f4",
+  auditStatus: "审核状态",
+  auditPending: "待审核",
+  auditApproved: "已通过",
+  auditRejected: "已驳回",
   unknownSinger: "\u672a\u77e5\u6b4c\u624b",
   singleText: "\u5355\u66f2",
   remove: "\u79fb\u9664",
@@ -342,6 +390,20 @@ const T = {
   formAreaPlaceholder: "\u8bf7\u9009\u62e9\u533a\u57df",
   formDate: "\u53d1\u5e03\u65f6\u95f4",
   formIntro: "\u7b80\u4ecb\uff08\u9009\u586b\uff09",
+  formOriginalClaim: "原创声明",
+  formLicenseType: "授权类型",
+  formLicenseExpire: "授权到期",
+  formLicenseExpirePlaceholder: "长期有效可不填",
+  formCopyright: "版权说明",
+  formCopyrightPlaceholder: "请说明作品来源、授权情况或原创承诺",
+  claimOriginal: "本人原创",
+  claimCover: "翻唱/改编",
+  claimAuthorized: "已获授权",
+  licenseOriginal: "原创自有版权",
+  licenseCc: "CC 授权",
+  licenseAuthorized: "授权使用",
+  licenseExclusive: "独家授权",
+  licenseNonexclusive: "非独家授权",
   formCover: "\u5c01\u9762\u4e0a\u4f20",
   formSong: "\u4f5c\u54c1\u6587\u4ef6",
   formLyric: "\u6b4c\u8bcd\u6587\u4ef6",
@@ -349,8 +411,8 @@ const T = {
   cancel: "\u53d6\u6d88",
   confirmPublish: "\u786e\u8ba4\u53d1\u5e03",
   confirmEdit: "\u786e\u8ba4\u4fdd\u5b58",
-  publishSuccess: "\u4f5c\u54c1\u53d1\u5e03\u6210\u529f",
-  updateSuccess: "\u4f5c\u54c1\u4fee\u6539\u6210\u529f",
+  publishSuccess: "作品已提交审核",
+  updateSuccess: "作品修改已提交审核",
   publishMissing: "\u8bf7\u586b\u5199\u6807\u9898\u3001\u5206\u7c7b\u5e76\u4e0a\u4f20\u4f5c\u54c1\u6587\u4ef6",
   uploadFailed: "\u6587\u4ef6\u4e0a\u4f20\u5931\u8d25",
   areaMainland: "\u5185\u5730",
@@ -423,6 +485,10 @@ const publishForm = reactive({
   shipinfengmian: "",
   yinleshipin: "",
   geci: "",
+  copyright_statement: "",
+  license_type: "original",
+  license_expire_time: "",
+  original_claim: "original",
 });
 
 function todayDate() {
@@ -520,7 +586,8 @@ const emptyText = computed(() => {
   if (activeTab.value === "works") return T.emptyWorks;
   return T.emptyReports;
 });
-const emptyRow = computed(() => activeTab !== "profile" && filteredRows.value.length === 0);
+const emptyRow = computed(() => activeTab.value !== "profile" && filteredRows.value.length === 0);
+const emptyColspan = computed(() => (activeTab.value === "favorites" ? 6 : 7));
 const filteredReports = computed(() => (activeTab.value === "reports" ? filteredRows.value : []));
 const visibleNotifications = computed(() =>
   hideReadNotifications.value ? notifications.value.filter((item) => !item.read) : notifications.value
@@ -559,6 +626,10 @@ function openPublishDialog(song = null) {
     publishForm.shipinfengmian = song.shipinfengmian || "";
     publishForm.yinleshipin = song.yinleshipin || "";
     publishForm.geci = song.geci || "";
+    publishForm.copyright_statement = song.copyright_statement || "";
+    publishForm.license_type = song.license_type || "original";
+    publishForm.license_expire_time = song.license_expire_time ? String(song.license_expire_time).slice(0, 10) : "";
+    publishForm.original_claim = song.original_claim || "original";
   } else {
     editingSongId.value = null;
   }
@@ -574,6 +645,10 @@ function resetPublishForm() {
   publishForm.shipinfengmian = "";
   publishForm.yinleshipin = "";
   publishForm.geci = "";
+  publishForm.copyright_statement = "";
+  publishForm.license_type = "original";
+  publishForm.license_expire_time = "";
+  publishForm.original_claim = "original";
 }
 
 function asset(value) {
@@ -620,6 +695,18 @@ function reportStatusText(status) {
   if (status === "approved" || status === "\u662f" || status === "\u901a\u8fc7") return "已通过";
   if (status === "rejected" || status === "\u4e0d\u901a\u8fc7") return "已驳回";
   return T.reportPending;
+}
+
+function auditStatusText(status) {
+  if (status === "approved") return T.auditApproved;
+  if (status === "rejected") return T.auditRejected;
+  return T.auditPending;
+}
+
+function auditStatusClass(status) {
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+  return "pending";
 }
 
 function reportTargetText(item) {
@@ -1431,6 +1518,29 @@ tbody tr:hover {
   gap: 8px;
 }
 
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 58px;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fff6d6;
+  color: #8a5a00;
+}
+
+.status-pill.approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-pill.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .empty {
   text-align: center;
   color: #7890a0;
@@ -1444,6 +1554,12 @@ tbody tr:hover {
 .upload-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1624,6 +1740,10 @@ tbody tr:hover {
   }
 
   .upload-row {
+    grid-template-columns: 1fr;
+  }
+
+  .rights-grid {
     grid-template-columns: 1fr;
   }
 }
