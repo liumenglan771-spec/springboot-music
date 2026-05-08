@@ -3,6 +3,7 @@ package com.jlwl.springbooton398v4.modules.music.controller;
 import com.jlwl.springbooton398v4.common.auth.AuthUser;
 import com.jlwl.springbooton398v4.common.auth.RequestAuthHolder;
 import com.jlwl.springbooton398v4.common.legacy.R;
+import com.jlwl.springbooton398v4.modules.music.service.SongGovernanceService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,11 +31,15 @@ public class UserMusicInteractionController {
     private static final String SONG_TABLE = "songs";
     private static final String FAVORITE_TYPE = "1";
     private static final String LIKE_TYPE = "21";
+    private static final int MAX_COMMENT_LENGTH = 500;
+    private static final int MAX_REPORT_LENGTH = 500;
 
     private final JdbcTemplate jdbcTemplate;
+    private final SongGovernanceService songGovernanceService;
 
-    public UserMusicInteractionController(JdbcTemplate jdbcTemplate) {
+    public UserMusicInteractionController(JdbcTemplate jdbcTemplate, SongGovernanceService songGovernanceService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.songGovernanceService = songGovernanceService;
     }
 
     @PostMapping("/songs/{id}/favorite")
@@ -81,7 +86,7 @@ public class UserMusicInteractionController {
     @PostMapping("/songs/{id}/comment")
     public R createComment(@PathVariable Long id, @RequestBody Map<String, Object> payload, HttpServletRequest request) {
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
-        String content = trim(payload.get("content"));
+        String content = sanitizeUserText(payload.get("content"), MAX_COMMENT_LENGTH);
         if (content.isEmpty()) {
             return R.error("comment content is required");
         }
@@ -152,7 +157,7 @@ public class UserMusicInteractionController {
     public R replyComment(@PathVariable Long id, @RequestBody Map<String, Object> payload, HttpServletRequest request) {
         ensureCommentTables();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
-        String content = trim(payload.get("content"));
+        String content = sanitizeUserText(payload.get("content"), MAX_COMMENT_LENGTH);
         if (content.isEmpty()) {
             return R.error("reply content is required");
         }
@@ -203,7 +208,7 @@ public class UserMusicInteractionController {
         ensureCommentTables();
         ensureReportTables();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
-        String reason = trim(payload.get("reason"));
+        String reason = sanitizeUserText(payload.get("reason"), MAX_REPORT_LENGTH);
         if (reason.isEmpty()) {
             return R.error("report reason is required");
         }
@@ -272,8 +277,8 @@ public class UserMusicInteractionController {
     public R reportSong(@PathVariable Long id, @RequestBody Map<String, Object> payload, HttpServletRequest request) {
         ensureReportTables();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
-        String reason = trim(payload.get("reason"));
-        String detail = trim(payload.get("detail"));
+        String reason = sanitizeUserText(payload.get("reason"), MAX_REPORT_LENGTH);
+        String detail = sanitizeUserText(payload.get("detail"), MAX_REPORT_LENGTH);
         if (reason.isEmpty()) {
             return R.error("report reason is required");
         }
@@ -361,6 +366,7 @@ public class UserMusicInteractionController {
 
     @GetMapping("/my-songs")
     public R mySongs(HttpServletRequest request) {
+        songGovernanceService.ensureSongGovernanceColumns();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
         List<Map<String, Object>> list = jdbcTemplate.queryForList("""
                 select y.id,
@@ -380,7 +386,12 @@ public class UserMusicInteractionController {
                        y.clicktime,
                        y.fabushijian,
                        y.addtime,
-                       y.userid
+                       y.userid,
+                       y.copyright_statement,
+                       y.license_type,
+                       y.license_expire_time,
+                       y.audit_status,
+                       y.original_claim
                 from songs y
                 left join users yh on yh.id = y.userid
                 where y.userid = ?
@@ -391,6 +402,7 @@ public class UserMusicInteractionController {
 
     @PostMapping("/my-songs")
     public R createMySong(@RequestBody Map<String, Object> payload, HttpServletRequest request) {
+        songGovernanceService.ensureSongGovernanceColumns();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
         SongPayload songPayload = buildSongPayload(payload);
         if (!songPayload.isValid()) {
@@ -404,8 +416,9 @@ public class UserMusicInteractionController {
         jdbcTemplate.update("""
                         insert into songs(
                             categories,yinlemingcheng,yinleshipin,quyu,shipinfengmian,fabushijian,geci,jianjie,
-                            chuangzuobeijing,yonghuzhanghao,yonghuxingming,thumbsupnum,crazilynum,clicktime,clicknum,userid,addtime
-                        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, null, 0, ?, now())
+                            chuangzuobeijing,yonghuzhanghao,yonghuxingming,thumbsupnum,crazilynum,clicktime,clicknum,userid,addtime,
+                            copyright_statement,license_type,license_expire_time,audit_status,original_claim
+                        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, null, 0, ?, now(), ?, ?, ?, ?, ?)
                         """,
                 songPayload.category(),
                 songPayload.title(),
@@ -418,13 +431,19 @@ public class UserMusicInteractionController {
                 songPayload.story(),
                 username,
                 displayName,
-                user.userId()
+                user.userId(),
+                songPayload.copyrightStatement(),
+                songPayload.licenseType(),
+                songPayload.licenseExpireTime(),
+                "pending",
+                songPayload.originalClaim()
         );
         return R.ok("song created");
     }
 
     @PostMapping("/my-songs/{id}/update")
     public R updateMySong(@PathVariable Long id, @RequestBody Map<String, Object> payload, HttpServletRequest request) {
+        songGovernanceService.ensureSongGovernanceColumns();
         AuthUser user = RequestAuthHolder.getRequiredUser(request);
         if (!ownsSong(id, user.userId())) {
             return R.error("song not found");
@@ -445,7 +464,12 @@ public class UserMusicInteractionController {
                             fabushijian = ?,
                             geci = ?,
                             jianjie = ?,
-                            chuangzuobeijing = ?
+                            chuangzuobeijing = ?,
+                            copyright_statement = ?,
+                            license_type = ?,
+                            license_expire_time = ?,
+                            original_claim = ?,
+                            audit_status = 'pending'
                         where id = ? and userid = ?
                         """,
                 songPayload.category(),
@@ -457,6 +481,10 @@ public class UserMusicInteractionController {
                 songPayload.lyric(),
                 songPayload.intro(),
                 songPayload.story(),
+                songPayload.copyrightStatement(),
+                songPayload.licenseType(),
+                songPayload.licenseExpireTime(),
+                songPayload.originalClaim(),
                 id,
                 user.userId()
         );
@@ -795,6 +823,7 @@ public class UserMusicInteractionController {
 
     private void ensureReportTables() {
         ensureCommentTables();
+        songGovernanceService.ensureSongGovernanceColumns();
         ensureColumnExists("reports", "reporterid",
                 "alter table reports add column reporterid bigint(20) default null comment '涓炬姤浜篿d'");
         ensureColumnExists("reports", "reporttype",
@@ -934,10 +963,15 @@ public class UserMusicInteractionController {
         String area = trim(payload.get("quyu"));
         String cover = trim(payload.get("shipinfengmian"));
         String lyric = trim(payload.get("geci"));
-        String intro = trim(payload.get("jianjie"));
-        String story = trim(payload.get("chuangzuobeijing"));
+        String intro = sanitizeUserText(payload.get("jianjie"), 1000);
+        String story = sanitizeRichText(payload.get("chuangzuobeijing"), 4000);
         String publishDateText = trim(payload.get("fabushijian"));
         Date publishDate = publishDateText.isEmpty() ? Date.valueOf(LocalDate.now()) : Date.valueOf(publishDateText);
+        String copyrightStatement = sanitizeUserText(payload.get("copyright_statement"), 500);
+        String licenseType = normalizeLicenseType(payload.get("license_type"));
+        String licenseExpireText = trim(payload.get("license_expire_time"));
+        Date licenseExpireTime = licenseExpireText.isEmpty() ? null : Date.valueOf(licenseExpireText);
+        String originalClaim = normalizeOriginalClaim(payload.get("original_claim"));
 
         return new SongPayload(
                 category,
@@ -948,12 +982,56 @@ public class UserMusicInteractionController {
                 lyric,
                 intro,
                 story,
-                publishDate
+                publishDate,
+                copyrightStatement,
+                licenseType,
+                licenseExpireTime,
+                originalClaim
         );
     }
 
     private String trim(Object value) {
         return value == null ? "" : String.valueOf(value).trim();
+    }
+
+    private String sanitizeUserText(Object value, int maxLength) {
+        String text = trim(value)
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+        if (text.length() > maxLength) {
+            return text.substring(0, maxLength);
+        }
+        return text;
+    }
+
+    private String sanitizeRichText(Object value, int maxLength) {
+        String text = trim(value)
+                .replaceAll("(?i)<\\s*script[^>]*>", "&lt;script&gt;")
+                .replaceAll("(?i)<\\s*/\\s*script\\s*>", "&lt;/script&gt;")
+                .replaceAll("(?i)on\\w+\\s*=", "data-removed=");
+        if (text.length() > maxLength) {
+            return text.substring(0, maxLength);
+        }
+        return text;
+    }
+
+    private String normalizeLicenseType(Object value) {
+        String text = trim(value).toLowerCase();
+        return switch (text) {
+            case "cc", "authorized", "exclusive", "nonexclusive" -> text;
+            default -> "original";
+        };
+    }
+
+    private String normalizeOriginalClaim(Object value) {
+        String text = trim(value).toLowerCase();
+        return switch (text) {
+            case "cover", "authorized", "unknown" -> text;
+            default -> "original";
+        };
     }
 
     private String firstNonBlank(Object... values) {
@@ -986,7 +1064,11 @@ public class UserMusicInteractionController {
             String lyric,
             String intro,
             String story,
-            Date publishDate
+            Date publishDate,
+            String copyrightStatement,
+            String licenseType,
+            Date licenseExpireTime,
+            String originalClaim
     ) {
         private boolean isValid() {
             return !title.isEmpty() && !songFile.isEmpty() && !category.isEmpty();

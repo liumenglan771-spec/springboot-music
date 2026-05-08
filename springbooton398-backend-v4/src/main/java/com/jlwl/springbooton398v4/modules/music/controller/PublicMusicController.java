@@ -3,6 +3,7 @@ package com.jlwl.springbooton398v4.modules.music.controller;
 import com.jlwl.springbooton398v4.common.auth.IgnoreAuth;
 import com.jlwl.springbooton398v4.common.auth.RequestAuthHolder;
 import com.jlwl.springbooton398v4.common.legacy.R;
+import com.jlwl.springbooton398v4.modules.music.service.SongGovernanceService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,18 +23,21 @@ import java.util.Map;
 public class PublicMusicController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final SongGovernanceService songGovernanceService;
 
-    public PublicMusicController(JdbcTemplate jdbcTemplate) {
+    public PublicMusicController(JdbcTemplate jdbcTemplate, SongGovernanceService songGovernanceService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.songGovernanceService = songGovernanceService;
     }
 
     @IgnoreAuth
     @GetMapping("/categories")
     public R categories() {
+        songGovernanceService.ensureSongGovernanceColumns();
         List<Map<String, Object>> categories = jdbcTemplate.queryForList("""
                 select yf.categories as name, count(yx.id) as songCount
                 from categories yf
-                left join songs yx on yx.categories = yf.categories
+                left join songs yx on yx.categories = yf.categories and coalesce(yx.audit_status, 'approved') = 'approved'
                 group by yf.categories
                 order by yf.id asc
                 """);
@@ -48,6 +52,7 @@ public class PublicMusicController {
                    @RequestParam(required = false, defaultValue = "hot") String sort,
                    @RequestParam(required = false, defaultValue = "1") Integer page,
                    @RequestParam(required = false, defaultValue = "12") Integer limit) {
+        songGovernanceService.ensureSongGovernanceColumns();
 
         int safePage = Math.max(page == null ? 1 : page, 1);
         int safeLimit = Math.max(limit == null ? 12 : limit, 1);
@@ -85,6 +90,7 @@ public class PublicMusicController {
                   @RequestParam(required = false) String category,
                   @RequestParam(required = false) String area,
                   @RequestParam(required = false, defaultValue = "hot") String sort) {
+        songGovernanceService.ensureSongGovernanceColumns();
 
         QueryParts queryParts = buildSongWhere(keyword, category, area);
         String orderBy = resolveSort(sort);
@@ -115,7 +121,7 @@ public class PublicMusicController {
         List<Map<String, Object>> categories = jdbcTemplate.queryForList("""
                 select yf.categories as name, count(yx.id) as songCount
                 from categories yf
-                left join songs yx on yx.categories = yf.categories
+                left join songs yx on yx.categories = yf.categories and coalesce(yx.audit_status, 'approved') = 'approved'
                 group by yf.categories
                 order by yf.id asc
                 """);
@@ -151,7 +157,13 @@ public class PublicMusicController {
     @IgnoreAuth
     @GetMapping("/songs/{id}")
     public R songDetail(@PathVariable Long id) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("select * from songs where id = ? limit 1", id);
+        songGovernanceService.ensureSongGovernanceColumns();
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
+                select *
+                from songs
+                where id = ? and coalesce(audit_status, 'approved') = 'approved'
+                limit 1
+                """, id);
         if (rows.isEmpty()) {
             return R.error("song not found");
         }
@@ -188,6 +200,7 @@ public class PublicMusicController {
                       @RequestParam(required = false, defaultValue = "10") Integer limit,
                       HttpServletRequest request) {
         ensureCommentTables();
+        songGovernanceService.ensureSongGovernanceColumns();
         int safePage = Math.max(page == null ? 1 : page, 1);
         int safeLimit = Math.max(limit == null ? 10 : limit, 1);
         int offset = (safePage - 1) * safeLimit;
@@ -256,7 +269,22 @@ public class PublicMusicController {
     private String songSelectSql() {
         return """
                 select id,yinlemingcheng,categories,quyu,shipinfengmian,yinleshipin,geci,jianjie,chuangzuobeijing,
-                       yonghuzhanghao,yonghuxingming,thumbsupnum,crazilynum,clicknum,clicktime,fabushijian,addtime
+                       yonghuzhanghao,yonghuxingming,thumbsupnum,crazilynum,clicknum,clicktime,fabushijian,addtime,
+                       copyright_statement,license_type,license_expire_time,audit_status,original_claim,
+                       (
+                           coalesce(clicknum, 0) * 1
+                           + coalesce(thumbsupnum, 0) * 3
+                           + (
+                               select count(*) * 5
+                               from interactions si
+                               where si.refid = songs.id and si.tablename = 'songs' and si.type = '1'
+                           )
+                           + (
+                               select count(*) * 2
+                               from comments sc
+                               where sc.refid = songs.id
+                           )
+                       ) as recommendScore
                 from songs
                 """;
     }
@@ -264,6 +292,7 @@ public class PublicMusicController {
     private QueryParts buildSongWhere(String keyword, String category, String area) {
         StringBuilder where = new StringBuilder(" where 1=1 ");
         List<Object> params = new ArrayList<>();
+        where.append(" and coalesce(audit_status, 'approved') = 'approved' ");
 
         if (hasText(keyword)) {
             where.append("""
@@ -296,7 +325,7 @@ public class PublicMusicController {
             return "addtime desc, id desc";
         }
         if ("recommend".equalsIgnoreCase(sort)) {
-            return "thumbsupnum desc, clicknum desc, id desc";
+            return "recommendScore desc, id desc";
         }
         return "clicknum desc, thumbsupnum desc, id desc";
     }

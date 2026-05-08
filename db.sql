@@ -208,33 +208,42 @@ DROP TABLE IF EXISTS `songs`;
 CREATE TABLE `songs` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'primary key',
   `addtime` timestamp(0) NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'created time',
-  `categories` varchar(200) DEFAULT NULL COMMENT 'category name',
-  `yinlemingcheng` varchar(200) DEFAULT NULL COMMENT 'song title',
-  `yinleshipin` varchar(200) DEFAULT NULL COMMENT 'song file',
+  `categories` varchar(200) NOT NULL COMMENT 'category name',
+  `yinlemingcheng` varchar(200) NOT NULL COMMENT 'song title',
+  `yinleshipin` varchar(200) NOT NULL COMMENT 'song file',
   `quyu` varchar(200) DEFAULT NULL COMMENT 'region',
   `shipinfengmian` varchar(200) DEFAULT NULL COMMENT 'cover image',
-  `fabushijian` date DEFAULT NULL COMMENT 'publish date',
+  `fabushijian` date NOT NULL COMMENT 'publish date',
   `geci` varchar(200) DEFAULT NULL COMMENT 'lyrics file',
   `jianjie` longtext COMMENT 'summary',
   `chuangzuobeijing` longtext COMMENT 'creative background',
   `yonghuzhanghao` varchar(200) DEFAULT NULL COMMENT 'creator account',
   `yonghuxingming` varchar(200) DEFAULT NULL COMMENT 'creator name',
-  `thumbsupnum` int(11) DEFAULT 0 COMMENT 'like count',
-  `crazilynum` int(11) DEFAULT 0 COMMENT 'dislike count',
+  `thumbsupnum` int(11) NOT NULL DEFAULT 0 COMMENT 'like count',
+  `crazilynum` int(11) NOT NULL DEFAULT 0 COMMENT 'dislike count',
   `clicktime` datetime(0) DEFAULT NULL COMMENT 'last clicked time',
-  `clicknum` int(11) DEFAULT 0 COMMENT 'view count',
-  `userid` bigint(20) DEFAULT NULL COMMENT 'creator user id',
+  `clicknum` int(11) NOT NULL DEFAULT 0 COMMENT 'view count',
+  `userid` bigint(20) NOT NULL COMMENT 'creator user id',
+  `copyright_statement` varchar(500) NOT NULL DEFAULT '' COMMENT 'copyright statement',
+  `license_type` varchar(100) NOT NULL DEFAULT 'original' COMMENT 'license type',
+  `license_expire_time` date DEFAULT NULL COMMENT 'license expire time',
+  `audit_status` varchar(40) NOT NULL DEFAULT 'approved' COMMENT 'audit status',
+  `original_claim` varchar(40) NOT NULL DEFAULT 'original' COMMENT 'original claim',
   PRIMARY KEY (`id`) USING BTREE,
   KEY `idx_songs_userid` (`userid`),
-  KEY `idx_songs_category` (`categories`)
+  KEY `idx_songs_category` (`categories`),
+  KEY `idx_songs_audit_status` (`audit_status`),
+  CONSTRAINT `chk_songs_thumbsupnum_non_negative` CHECK (`thumbsupnum` >= 0),
+  CONSTRAINT `chk_songs_crazilynum_non_negative` CHECK (`crazilynum` >= 0),
+  CONSTRAINT `chk_songs_clicknum_non_negative` CHECK (`clicknum` >= 0)
 ) ENGINE = InnoDB AUTO_INCREMENT = 1715250747928 DEFAULT CHARSET = utf8mb4 COMMENT = 'songs' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of songs
 -- ----------------------------
-INSERT INTO `songs` (`id`, `addtime`, `categories`, `yinlemingcheng`, `yinleshipin`, `quyu`, `shipinfengmian`, `fabushijian`, `geci`, `jianjie`, `chuangzuobeijing`, `yonghuzhanghao`, `yonghuxingming`, `thumbsupnum`, `crazilynum`, `clicktime`, `clicknum`, `userid`) VALUES
-(1715250280876, '2024-05-09 18:24:40', 'Rock', 'Prairie Song', 'upload/1715250234140.mp4', 'Mainland', 'upload/1715250254354.png', '2024-05-09', 'upload/1715250345339.txt', 'Original rock song', '<p>Background for the original song.</p>', 'user1', 'User One', 0, 0, '2024-05-09 19:03:53', 9, 16),
-(1715250747927, '2024-05-09 18:32:27', 'Pop', 'Demo Song', 'upload/1715250710949.mp4', 'Mainland', 'upload/1715250720265.png', '2024-05-09', 'upload/1715250728599.txt', 'Original demo song', '<p>Demo song background.</p>', 'user1', 'User One', 0, 0, NULL, 0, 16);
+INSERT INTO `songs` (`id`, `addtime`, `categories`, `yinlemingcheng`, `yinleshipin`, `quyu`, `shipinfengmian`, `fabushijian`, `geci`, `jianjie`, `chuangzuobeijing`, `yonghuzhanghao`, `yonghuxingming`, `thumbsupnum`, `crazilynum`, `clicktime`, `clicknum`, `userid`, `copyright_statement`, `license_type`, `license_expire_time`, `audit_status`, `original_claim`) VALUES
+(1715250280876, '2024-05-09 18:24:40', 'Rock', 'Prairie Song', 'upload/1715250234140.mp4', 'Mainland', 'upload/1715250254354.png', '2024-05-09', 'upload/1715250345339.txt', 'Original rock song', '<p>Background for the original song.</p>', 'user1', 'User One', 0, 0, '2024-05-09 19:03:53', 9, 16, 'Uploader claims this work is original.', 'original', NULL, 'approved', 'original'),
+(1715250747927, '2024-05-09 18:32:27', 'Pop', 'Demo Song', 'upload/1715250710949.mp4', 'Mainland', 'upload/1715250720265.png', '2024-05-09', 'upload/1715250728599.txt', 'Original demo song', '<p>Demo song background.</p>', 'user1', 'User One', 0, 0, NULL, 0, 16, 'Uploader claims this work is original.', 'original', NULL, 'approved', 'original');
 
 -- ----------------------------
 -- Table structure for users

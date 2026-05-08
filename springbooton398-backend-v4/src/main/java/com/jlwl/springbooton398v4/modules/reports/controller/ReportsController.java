@@ -5,6 +5,7 @@ import com.jlwl.springbooton398v4.common.auth.RequestAuthHolder;
 import com.jlwl.springbooton398v4.common.db.LegacyCrudService;
 import com.jlwl.springbooton398v4.common.db.ModuleRegistry;
 import com.jlwl.springbooton398v4.common.legacy.R;
+import com.jlwl.springbooton398v4.modules.music.service.SongGovernanceService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,10 +25,15 @@ import java.util.Map;
 public class ReportsController extends com.jlwl.springbooton398v4.modules.common.controller.AbstractCrudController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final SongGovernanceService songGovernanceService;
 
-    public ReportsController(LegacyCrudService legacyCrudService, ModuleRegistry moduleRegistry, JdbcTemplate jdbcTemplate) {
+    public ReportsController(LegacyCrudService legacyCrudService,
+                             ModuleRegistry moduleRegistry,
+                             JdbcTemplate jdbcTemplate,
+                             SongGovernanceService songGovernanceService) {
         super(moduleRegistry.getRequired("reports"), legacyCrudService);
         this.jdbcTemplate = jdbcTemplate;
+        this.songGovernanceService = songGovernanceService;
     }
 
     @Override
@@ -168,7 +174,28 @@ public class ReportsController extends com.jlwl.springbooton398v4.modules.common
         if (updated <= 0) {
             return R.error("Report does not exist");
         }
+        applyReportAuditToSong(reportId, status);
         return R.ok();
+    }
+
+    private void applyReportAuditToSong(Long reportId, String status) {
+        if (!"approved".equals(status)) {
+            return;
+        }
+        songGovernanceService.ensureSongGovernanceColumns();
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
+                select songid
+                from reports
+                where id = ? and songid is not null
+                limit 1
+                """, reportId);
+        if (rows.isEmpty()) {
+            return;
+        }
+        Long songId = toLong(rows.getFirst().get("songid"));
+        if (songId > 0) {
+            jdbcTemplate.update("update songs set audit_status = 'rejected' where id = ?", songId);
+        }
     }
 
     private Map<String, Object> sanitizePage(Map<String, Object> data) {
