@@ -54,7 +54,7 @@
           >
             <div class="pic-wrap" @click="goDetail(song)">
               <img :src="coverUrl(song.shipinfengmian)" alt="cover" />
-              <span class="plays">{{ T.playCount }} {{ song.clicknum || 0 }}</span>
+              <span class="plays">{{ T.heatCount }} {{ heatValue(song) }}</span>
             </div>
             <h4 @click="goDetail(song)">{{ song.yinlemingcheng }}</h4>
             <p>{{ song.yonghuxingming || T.unknownArtist }}</p>
@@ -190,7 +190,7 @@ const T = {
   sortHot: "最热",
   sortRecommend: "推荐",
   sortLatest: "最新",
-  playCount: "播放",
+  heatCount: "热度",
   unknownArtist: "未知歌手",
   play: "播放",
   detail: "详情",
@@ -302,6 +302,10 @@ const bannerActionText = computed(() => (currentBannerSong.value?.yinleshipin ? 
 
 function coverUrl(value) {
   return `${baseUrl}${value || ""}`;
+}
+
+function heatValue(song) {
+  return Number(song?.heatScore ?? song?.clicknum ?? 0);
 }
 
 function articleCoverUrl(value) {

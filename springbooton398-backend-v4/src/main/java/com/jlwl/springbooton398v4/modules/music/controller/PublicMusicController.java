@@ -284,7 +284,7 @@ public class PublicMusicController {
                                from comments sc
                                where sc.refid = songs.id
                            )
-                       ) as recommendScore
+                       ) as heatScore
                 from songs
                 """;
     }
@@ -325,9 +325,9 @@ public class PublicMusicController {
             return "addtime desc, id desc";
         }
         if ("recommend".equalsIgnoreCase(sort)) {
-            return "recommendScore desc, id desc";
+            return "heatScore desc, id desc";
         }
-        return "clicknum desc, thumbsupnum desc, id desc";
+        return "heatScore desc, id desc";
     }
 
     private boolean hasText(String value) {
