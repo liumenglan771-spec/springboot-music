@@ -48,13 +48,15 @@
             option-label-key="label"
             option-value-key="value"
           />
-          <admin-search-actions
-            :icon-flag="contents.searchBtnIcon"
-            :icon-position="contents.searchBtnIconPosition"
-            :font-flag="contents.searchBtnFont"
-            @search="search()"
-            @reset="resetSearch()"
-          />
+          <div class="search-actions-right">
+            <admin-search-actions
+              :icon-flag="contents.searchBtnIcon"
+              :icon-position="contents.searchBtnIconPosition"
+              :font-flag="contents.searchBtnFont"
+              @search="search()"
+              @reset="resetSearch()"
+            />
+          </div>
         </el-row>
 
         <admin-list-toolbar
@@ -541,6 +543,19 @@ watch(showFlag, (visible) => {
 .slt {
   margin: 0 !important;
   display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.search-actions-right {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.search-actions-right :deep(.el-form-item) {
+  margin-right: 0;
 }
 
 .ad {
