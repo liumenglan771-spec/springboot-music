@@ -112,6 +112,7 @@ import { ElMessage } from "element-plus";
 import base from "@/utils/base";
 import http from "@/utils/http";
 import storage from "@/utils/storage";
+import { isFrontGuestMode } from "@/utils/auth";
 import { buildPlaybackQueue, playerState, setPlaylist, syncCurrentTrack } from "@/store/playerStore";
 
 const T = {
@@ -207,9 +208,13 @@ function asset(value) {
   return `${baseUrl}${value || ""}`;
 }
 
-function ensureLogin() {
+function isFrontUserSession() {
   const token = storage.get("Token");
-  if (!token) {
+  return !isFrontGuestMode() && !!token && storage.get("sessionTable") === "users";
+}
+
+function ensureLogin() {
+  if (!isFrontUserSession()) {
     router.push({ path: "/login", query: { redirect: route.fullPath } });
     return false;
   }
@@ -633,7 +638,7 @@ async function fetchDetail() {
 
 async function fetchState() {
   if (!songId.value) return;
-  if (!storage.get("Token")) {
+  if (!isFrontUserSession()) {
     favorited.value = false;
     liked.value = false;
     return;

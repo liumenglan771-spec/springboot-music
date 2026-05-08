@@ -25,7 +25,6 @@ const titleMap = {
   banners: "轮播图管理",
   categories: "音乐分类管理",
   comments: "评论管理",
-  interactions: "收藏管理",
   reports: "举报管理",
   songs: "音乐管理",
   users: "用户管理",

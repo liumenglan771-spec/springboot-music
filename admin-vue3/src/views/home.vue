@@ -1,81 +1,91 @@
 <template>
   <div v-loading="loading" class="dashboard">
-    <section class="hero-panel">
-      <div>
+    <section class="overview-panel">
+      <div class="overview-copy">
         <span class="eyebrow">{{ roleName }}</span>
-        <h1>{{ projectName }}</h1>
-        <p>集中查看平台动态、待处理举报、最新评论、热门歌曲和文章更新。</p>
+        <h1>工作台</h1>
+        <p>{{ projectName }}后台数据概览，集中查看待审核事项、内容更新和平台活跃情况。</p>
       </div>
-      <div class="viewer-card">
+      <div class="overview-side">
         <span>当前登录</span>
         <strong>{{ viewerName }}</strong>
-        <p>{{ roleName }}</p>
-        <button type="button" @click="loadDashboard">刷新</button>
+        <button type="button" @click="loadDashboard">刷新数据</button>
       </div>
     </section>
 
-    <section class="stats-grid">
+    <section class="metric-grid">
       <button
         v-for="item in statCards"
         :key="item.key"
-        class="stat-card"
+        class="metric-card"
         type="button"
         @click="go(item.to)"
       >
-        <span>{{ item.label }}</span>
+        <span class="metric-label">{{ item.label }}</span>
         <strong>{{ formatNumber(item.value) }}</strong>
-        <p>{{ item.tip }}</p>
+        <em>{{ item.tip }}</em>
       </button>
     </section>
 
-    <section class="content-grid">
-      <article class="panel wide">
+    <section class="primary-grid">
+      <article class="panel trend-panel">
         <div class="panel-head">
-          <h2>近 7 天趋势</h2>
-          <p>歌曲、用户、文章和举报变化</p>
+          <div>
+            <h2>近 7 天趋势</h2>
+            <p>歌曲、用户、文章和举报变化</p>
+          </div>
         </div>
         <home-chart :categories="trendCategories" :series="trendSeries" />
       </article>
 
-      <article class="panel">
-        <div class="panel-head">
-          <h2>分类热度</h2>
-          <p>活跃度最高的音乐分类</p>
-        </div>
-        <div class="bar-list">
-          <div v-for="item in categoryBars" :key="item.name" class="bar-row">
-            <div>
-              <span>{{ item.name }}</span>
-              <strong>{{ formatNumber(item.value) }}</strong>
-            </div>
-            <i :style="{ width: `${item.percent}%` }"></i>
+      <article class="panel focus-panel">
+        <div class="panel-head action-head">
+          <div>
+            <h2>待审核举报</h2>
+            <p>优先处理用户反馈</p>
           </div>
-          <div v-if="!categoryBars.length" class="empty-state">暂无分类数据</div>
+          <button type="button" @click="go({ path: '/reports', query: { sfsh: 'pending' } })">查看</button>
+        </div>
+        <div class="compact-list">
+          <button
+            v-for="item in pendingReportsPreview"
+            :key="item.id"
+            class="list-row important"
+            type="button"
+            @click="openReport(item)"
+          >
+            <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
+            <span>{{ item.jubaoyuanyin || "暂无原因" }}</span>
+            <em>{{ statusLabel(item.sfsh) }}</em>
+          </button>
+          <div v-if="!pendingReportsPreview.length" class="empty-state">暂无待审核举报</div>
         </div>
       </article>
     </section>
 
-    <section class="list-grid">
+    <section class="secondary-grid">
       <article class="panel">
         <div class="panel-head action-head">
           <div>
-            <h2>待审核举报</h2>
-            <p>等待处理的用户反馈</p>
+            <h2>最新歌曲</h2>
+            <p>最近上传的音乐作品</p>
           </div>
-          <button type="button" @click="go({ path: '/reports', query: { sfsh: 'pending' } })">打开</button>
+          <button type="button" @click="go('/songs')">查看</button>
         </div>
-        <button
-          v-for="item in pendingReports"
-          :key="item.id"
-          class="list-row"
-          type="button"
-          @click="openReport(item)"
-        >
-          <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
-          <span>{{ item.jubaoyuanyin || "暂无原因" }}</span>
-          <em>{{ statusLabel(item.sfsh) }}</em>
-        </button>
-        <div v-if="!pendingReports.length" class="empty-state">暂无待审核举报</div>
+        <div class="compact-list">
+          <button
+            v-for="item in recentSongsPreview"
+            :key="item.id"
+            class="list-row"
+            type="button"
+            @click="openSong(item)"
+          >
+            <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
+            <span>{{ item.yonghuxingming || item.yonghuzhanghao || "未知创作者" }}</span>
+            <em>{{ formatDate(item.addtime || item.fabushijian) }}</em>
+          </button>
+          <div v-if="!recentSongsPreview.length" class="empty-state">暂无歌曲</div>
+        </div>
       </article>
 
       <article class="panel">
@@ -84,42 +94,22 @@
             <h2>最新评论</h2>
             <p>最近的用户讨论</p>
           </div>
-          <button type="button" @click="go('/comments')">打开</button>
+          <button type="button" @click="go('/comments')">查看</button>
         </div>
-        <button
-          v-for="item in recentComments"
-          :key="item.id"
-          class="list-row"
-          type="button"
-          @click="openComment(item)"
-        >
-          <strong>{{ item.nickname || "匿名用户" }}</strong>
-          <span>{{ item.content || "暂无内容" }}</span>
-          <em>{{ item.yinlemingcheng || "歌曲已删除" }}</em>
-        </button>
-        <div v-if="!recentComments.length" class="empty-state">暂无评论</div>
-      </article>
-
-      <article class="panel">
-        <div class="panel-head action-head">
-          <div>
-            <h2>最新歌曲</h2>
-            <p>最近上传的音乐作品</p>
-          </div>
-          <button type="button" @click="go('/songs')">打开</button>
+        <div class="compact-list">
+          <button
+            v-for="item in recentCommentsPreview"
+            :key="item.id"
+            class="list-row"
+            type="button"
+            @click="openComment(item)"
+          >
+            <strong>{{ item.nickname || "匿名用户" }}</strong>
+            <span>{{ item.content || "暂无内容" }}</span>
+            <em>{{ item.yinlemingcheng || "歌曲已删除" }}</em>
+          </button>
+          <div v-if="!recentCommentsPreview.length" class="empty-state">暂无评论</div>
         </div>
-        <button
-          v-for="item in recentSongs"
-          :key="item.id"
-          class="list-row"
-          type="button"
-          @click="openSong(item)"
-        >
-          <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
-          <span>{{ item.yonghuxingming || item.yonghuzhanghao || "未知创作者" }}</span>
-          <em>{{ formatDate(item.addtime || item.fabushijian) }}</em>
-        </button>
-        <div v-if="!recentSongs.length" class="empty-state">暂无歌曲</div>
       </article>
 
       <article class="panel">
@@ -128,55 +118,87 @@
             <h2>最新文章</h2>
             <p>前台最近展示的内容</p>
           </div>
-          <button type="button" @click="go('/articles')">打开</button>
+          <button type="button" @click="go('/articles')">查看</button>
         </div>
-        <button
-          v-for="item in recentArticles"
-          :key="item.id"
-          class="list-row"
-          type="button"
-          @click="openArticle(item)"
-        >
-          <strong>{{ item.title || "未命名文章" }}</strong>
-          <span>{{ item.introduction || "暂无简介" }}</span>
-          <em>{{ formatDate(item.addtime) }}</em>
-        </button>
-        <div v-if="!recentArticles.length" class="empty-state">暂无文章</div>
+        <div class="compact-list">
+          <button
+            v-for="item in recentArticlesPreview"
+            :key="item.id"
+            class="list-row"
+            type="button"
+            @click="openArticle(item)"
+          >
+            <strong>{{ item.title || "未命名文章" }}</strong>
+            <span>{{ item.introduction || "暂无简介" }}</span>
+            <em>{{ formatDate(item.addtime) }}</em>
+          </button>
+          <div v-if="!recentArticlesPreview.length" class="empty-state">暂无文章</div>
+        </div>
       </article>
     </section>
 
-    <section class="list-grid bottom">
+    <section class="secondary-grid bottom">
       <article class="panel">
         <div class="panel-head">
-          <h2>热门歌曲</h2>
-          <p>按播放和点赞排序</p>
+          <div>
+            <h2>分类热度</h2>
+            <p>活跃度最高的音乐分类</p>
+          </div>
         </div>
-        <button
-          v-for="(item, index) in topSongs"
-          :key="item.id"
-          class="rank-row"
-          type="button"
-          @click="openSong(item)"
-        >
-          <b>{{ index + 1 }}</b>
-          <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
-          <span>{{ formatNumber(item.clicknum) }} 播放 / {{ formatNumber(item.thumbsupnum) }} 赞</span>
-        </button>
-        <div v-if="!topSongs.length" class="empty-state">暂无热门歌曲</div>
+        <div class="bar-list">
+          <div v-for="item in categoryBarsPreview" :key="item.name" class="bar-row">
+            <div>
+              <span>{{ item.name }}</span>
+              <strong>{{ formatNumber(item.value) }}</strong>
+            </div>
+            <i :style="{ width: `${item.percent}%` }"></i>
+          </div>
+          <div v-if="!categoryBarsPreview.length" class="empty-state">暂无分类数据</div>
+        </div>
       </article>
 
       <article class="panel">
         <div class="panel-head">
-          <h2>创作者排行</h2>
-          <p>按播放、点赞和作品数排序</p>
+          <div>
+            <h2>热门歌曲</h2>
+            <p>按播放和点赞排序</p>
+          </div>
         </div>
-        <div v-for="item in topCreators" :key="item.name" class="rank-row creator">
-          <strong>{{ item.name || "未知创作者" }}</strong>
-          <span>
-            {{ formatNumber(item.songCount) }} 首作品 / {{ formatNumber(item.playCount) }} 播放
-          </span>
+        <div class="rank-list">
+          <button
+            v-for="(item, index) in topSongsPreview"
+            :key="item.id"
+            class="rank-row"
+            type="button"
+            @click="openSong(item)"
+          >
+            <b>{{ index + 1 }}</b>
+            <span>
+              <strong>{{ item.yinlemingcheng || "未命名歌曲" }}</strong>
+              <em>{{ formatNumber(item.clicknum) }} 播放 / {{ formatNumber(item.thumbsupnum) }} 赞</em>
+            </span>
+          </button>
+          <div v-if="!topSongsPreview.length" class="empty-state">暂无热门歌曲</div>
         </div>
-        <div v-if="!topCreators.length" class="empty-state">暂无创作者数据</div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>创作者排行</h2>
+            <p>按播放、点赞和作品数排序</p>
+          </div>
+        </div>
+        <div class="rank-list">
+          <div v-for="(item, index) in topCreatorsPreview" :key="item.name" class="rank-row creator">
+            <b>{{ index + 1 }}</b>
+            <span>
+              <strong>{{ item.name || "未知创作者" }}</strong>
+              <em>{{ formatNumber(item.songCount) }} 首作品 / {{ formatNumber(item.playCount) }} 播放</em>
+            </span>
+          </div>
+          <div v-if="!topCreatorsPreview.length" class="empty-state">暂无创作者数据</div>
+        </div>
       </article>
     </section>
   </div>
@@ -191,6 +213,10 @@ import HomeChart from "@/components/home/HomeChart.vue";
 import http from "@/utils/http";
 import storage from "@/utils/storage";
 import base from "@/utils/base";
+
+defineOptions({
+  name: "AdminHome",
+});
 
 const router = useRouter();
 const projectName = base.getProjectName().projectName;
@@ -226,15 +252,22 @@ const recentArticles = computed(() => dashboard.value.recentArticles || []);
 const topSongs = computed(() => dashboard.value.topSongs || []);
 const topCreators = computed(() => dashboard.value.topCreators || []);
 
+const pendingReportsPreview = computed(() => pendingReports.value.slice(0, 4));
+const recentCommentsPreview = computed(() => recentComments.value.slice(0, 4));
+const recentSongsPreview = computed(() => recentSongs.value.slice(0, 4));
+const recentArticlesPreview = computed(() => recentArticles.value.slice(0, 4));
+const topSongsPreview = computed(() => topSongs.value.slice(0, 5));
+const topCreatorsPreview = computed(() => topCreators.value.slice(0, 5));
+
 const statCards = computed(() => [
-  { key: "users", label: "用户总数", value: summary.value.userCount, tip: "注册用户数量", to: "/users" },
-  { key: "songs", label: "音乐作品", value: summary.value.songCount, tip: "平台歌曲总量", to: "/songs" },
-  { key: "pending", label: "待审举报", value: summary.value.pendingReportCount, tip: "需要及时处理", to: { path: "/reports", query: { sfsh: "pending" } } },
-  { key: "plays", label: "播放总量", value: summary.value.playCount, tip: "歌曲累计播放", to: "/songs" },
-  { key: "comments", label: "评论总数", value: summary.value.commentCount, tip: "用户讨论内容", to: "/comments" },
-  { key: "favorites", label: "收藏次数", value: summary.value.favoriteCount, tip: "用户收藏行为", to: "/interactions" },
-  { key: "likes", label: "点赞次数", value: summary.value.likeCount, tip: "用户点赞行为", to: "/interactions" },
-  { key: "articles", label: "文章资讯", value: summary.value.articleCount, tip: "前台资讯内容", to: "/articles" },
+  { key: "users", label: "用户总数", value: summary.value.userCount, tip: "注册用户", to: "/users" },
+  { key: "songs", label: "音乐作品", value: summary.value.songCount, tip: "平台歌曲", to: "/songs" },
+  { key: "pending", label: "待审举报", value: summary.value.pendingReportCount, tip: "需处理", to: { path: "/reports", query: { sfsh: "pending" } } },
+  { key: "plays", label: "播放总量", value: summary.value.playCount, tip: "累计播放", to: "/songs" },
+  { key: "comments", label: "评论总数", value: summary.value.commentCount, tip: "用户讨论", to: "/comments" },
+  { key: "categories", label: "音乐分类", value: summary.value.categoryCount, tip: "分类标签", to: "/categories" },
+  { key: "articles", label: "文章资讯", value: summary.value.articleCount, tip: "前台内容", to: "/articles" },
+  { key: "admins", label: "管理员数", value: summary.value.adminCount, tip: "后台账号", to: "/admins" },
 ]);
 
 const trendCategories = computed(() => trend.value.map((item) => String(item.date || "").slice(5)));
@@ -253,6 +286,7 @@ const categoryBars = computed(() => {
     percent: Math.max(8, Math.round((Number(item.value || 0) / max) * 100)),
   }));
 });
+const categoryBarsPreview = computed(() => categoryBars.value.slice(0, 6));
 
 function go(target) {
   router.push(target);
@@ -332,65 +366,66 @@ onMounted(async () => {
 
 <style lang="scss" scoped>
 .dashboard {
-  display: flex;
-  flex-direction: column;
+  max-width: 1480px;
+  display: grid;
   gap: 18px;
+  margin: 0 auto;
 }
 
-.hero-panel,
+.overview-panel,
 .panel,
-.stat-card {
+.metric-grid {
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 14px 30px rgba(51, 65, 85, 0.08);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 24px rgba(51, 65, 85, 0.07);
 }
 
-.hero-panel {
+.overview-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) 240px;
   gap: 18px;
-  padding: 24px;
+  padding: 22px 24px;
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(20, 184, 166, 0.06)),
+    rgba(255, 255, 255, 0.95);
+}
+
+.overview-copy {
+  min-width: 0;
 }
 
 .eyebrow {
-  display: inline-flex;
   color: #2563eb;
   font-size: 13px;
   font-weight: 700;
 }
 
-.hero-panel h1 {
-  margin: 10px 0;
+.overview-copy h1 {
+  margin: 6px 0;
   color: #0f172a;
-  font-size: 34px;
+  font-size: 30px;
 }
 
-.hero-panel p,
+.overview-copy p,
+.overview-side span,
 .panel-head p,
-.stat-card p,
+.metric-card em,
 .list-row span,
-.rank-row span,
 .rank-row em {
   color: #64748b;
 }
 
-.viewer-card {
-  padding: 16px;
+.overview-side {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 14px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: rgba(248, 250, 252, 0.9);
 }
 
-.viewer-card span,
-.stat-card span {
-  color: #64748b;
-  font-size: 13px;
-}
-
-.viewer-card strong,
-.stat-card strong {
-  display: block;
-  margin-top: 6px;
+.overview-side strong {
   color: #0f172a;
   font-size: 24px;
 }
@@ -399,40 +434,134 @@ button {
   cursor: pointer;
 }
 
-.viewer-card button,
+.overview-side button,
 .action-head button {
+  width: fit-content;
+  min-width: 70px;
   height: 34px;
   padding: 0 14px;
   border: 0;
   border-radius: 6px;
   color: #fff;
   background: #2563eb;
+  font-size: 14px;
 }
 
-.stats-grid,
-.list-grid {
+.metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 0;
+  overflow: hidden;
 }
 
-.stat-card {
-  padding: 16px;
+.metric-card {
+  position: relative;
+  min-height: 96px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label tip"
+    "value value";
+  row-gap: 8px;
+  align-content: center;
+  padding: 16px 20px 16px 22px;
+  border: 0;
+  border-right: 1px solid #e7edf5;
+  border-bottom: 1px solid #e7edf5;
+  background: transparent;
   text-align: left;
 }
 
-.content-grid {
+.metric-card:nth-child(4n) {
+  border-right: 0;
+}
+
+.metric-card:nth-last-child(-n + 4) {
+  border-bottom: 0;
+}
+
+.metric-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
+.metric-card:nth-child(2)::before,
+.metric-card:nth-child(6)::before {
+  background: #14b8a6;
+}
+
+.metric-card:nth-child(3)::before,
+.metric-card:nth-child(7)::before {
+  background: #f59e0b;
+}
+
+.metric-card:nth-child(4)::before,
+.metric-card:nth-child(8)::before {
+  background: #7c3aed;
+}
+
+.metric-label {
+  grid-area: label;
+  color: #526174;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.metric-card strong {
+  grid-area: value;
+  color: #0f172a;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.metric-card em {
+  grid-area: tip;
+  align-self: start;
+  justify-self: end;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f6f8fb;
+  color: #718096;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.primary-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.8fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.8fr);
+  gap: 14px;
+}
+
+.secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
 .panel {
-  padding: 16px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.trend-panel,
+.focus-panel,
+.secondary-grid .panel {
+  min-height: 304px;
 }
 
 .panel-head {
-  margin-bottom: 14px;
+  min-height: 46px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .panel-head h2 {
@@ -442,44 +571,24 @@ button {
 }
 
 .panel-head p {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
 }
 
-.action-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
+.compact-list,
+.rank-list,
 .bar-list {
   display: grid;
-  gap: 12px;
-}
-
-.bar-row div {
-  display: flex;
-  justify-content: space-between;
-  color: #334155;
-  font-size: 13px;
-}
-
-.bar-row i {
-  display: block;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #2563eb, #14b8a6);
+  gap: 10px;
 }
 
 .list-row,
 .rank-row {
   width: 100%;
+  min-height: 52px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  padding: 12px 0;
+  padding: 10px 0;
   border: 0;
   border-bottom: 1px solid #e2e8f0;
   background: transparent;
@@ -494,47 +603,67 @@ button {
   white-space: nowrap;
 }
 
-.list-row span {
+.list-row span,
+.rank-row em {
   overflow: hidden;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.list-row em,
-.rank-row em {
+.list-row em {
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #b45309;
+  background: #fffbeb;
   font-size: 12px;
   font-style: normal;
 }
 
+.list-row.important strong {
+  color: #b91c1c;
+}
+
 .rank-row {
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
 }
 
 .rank-row b {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   color: #2563eb;
   background: #eff6ff;
+  font-size: 13px;
 }
 
 .rank-row span {
-  grid-column: 2;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
 }
 
-.rank-row.creator {
-  grid-template-columns: minmax(0, 1fr);
+.bar-row div {
+  display: flex;
+  justify-content: space-between;
+  color: #334155;
+  font-size: 13px;
 }
 
-.rank-row.creator span {
-  grid-column: auto;
+.bar-row i {
+  display: block;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #14b8a6);
 }
 
 .empty-state {
-  min-height: 80px;
+  min-height: 160px;
   display: grid;
   place-items: center;
   color: #94a3b8;
@@ -542,25 +671,25 @@ button {
 }
 
 @media (max-width: 1280px) {
-  .stats-grid,
-  .list-grid {
+  .metric-grid,
+  .secondary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .content-grid {
+  .primary-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
-  .hero-panel,
-  .stats-grid,
-  .list-grid {
+  .overview-panel,
+  .metric-grid,
+  .secondary-grid {
     grid-template-columns: 1fr;
   }
 
-  .hero-panel h1 {
-    font-size: 28px;
+  .overview-copy h1 {
+    font-size: 26px;
   }
 }
 </style>

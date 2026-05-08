@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="public-shell" :class="{ immersive: isSongDetail }">
+  <div class="public-shell" :class="{ immersive: isSongDetail, 'login-modal-open': showLoginModal }">
     <header v-if="!isSongDetail" class="header-wrap">
       <div class="topbar">
         <div class="left">
@@ -25,6 +25,7 @@
           />
           <button class="pill" @click="doSearch">{{ T.search }}</button>
           <button v-if="!isLoggedIn" class="pill strong" @click="goLogin">{{ T.login }}</button>
+          <button v-else-if="isAdminLoggedIn" class="pill strong" @click="goAdminWorkbench">{{ T.workbench }}</button>
           <button v-else class="pill" @click="logout">{{ T.logout }}</button>
         </div>
       </div>
@@ -55,6 +56,19 @@
     <main class="main-wrap" :class="{ detail: isSongDetail }">
       <RouterView />
     </main>
+
+    <Teleport to="body">
+      <section v-if="showLoginModal" class="front-login-overlay" @click.self="closeLoginModal">
+        <LoginPanel
+          embedded
+          show-close
+          :redirect="route.fullPath"
+          @success="handleLoginSuccess"
+          @register="handleLoginRegister"
+          @close="closeLoginModal"
+        />
+      </section>
+    </Teleport>
 
     <section v-if="showCommentOverlay" class="comment-overlay" @click.self="closeCommentOverlay">
       <div class="comment-sheet">
@@ -326,6 +340,7 @@ import base from "@/utils/base";
 import http from "@/utils/http";
 import storage from "@/utils/storage";
 import { clearAuthStorage, isFrontGuestMode, notifyAuthChanged, readAuthState } from "@/utils/auth";
+import LoginPanel from "@/components/common/LoginPanel.vue";
 import {
   cyclePlayMode,
   playByIndex,
@@ -334,6 +349,7 @@ import {
   playPrev,
   playerState,
   removeTrackAt,
+  restorePlayerForCurrentSession,
   syncProgress,
   togglePlaying,
 } from "@/store/playerStore";
@@ -347,6 +363,7 @@ const T = {
   search: "\u641c\u7d22",
   login: "\u767b\u5f55",
   logout: "\u9000\u51fa",
+  workbench: "\u5de5\u4f5c\u53f0",
   subRecommend: "\u63a8\u8350",
   subPlaylist: "\u6b4c\u5355",
   subSinger: "\u6b4c\u624b",
@@ -414,6 +431,7 @@ const reportDraft = ref("");
 const reportTarget = ref(null);
 const lockedCommentSongId = ref(0);
 const notificationCount = ref(0);
+const showLoginModal = ref(false);
 const authState = reactive({
   token: "",
   sessionTable: "",
@@ -434,6 +452,10 @@ const commentAvatarPool = [
 
 const handleKeydown = (event) => {
   if (event.key === "Escape") {
+    if (showLoginModal.value) {
+      closeLoginModal();
+      return;
+    }
     closePanels();
     closeCommentOverlay();
   }
@@ -453,6 +475,8 @@ const handleTouchStart = (event) => {
 const baseUrl = base.get().url;
 const token = computed(() => authState.token);
 const isLoggedIn = computed(() => !isFrontGuestMode() && !!authState.token && ["admins", "users"].includes(authState.sessionTable));
+const isAdminLoggedIn = computed(() => isLoggedIn.value && authState.sessionTable === "admins");
+const isFrontUserLoggedIn = computed(() => isLoggedIn.value && authState.sessionTable === "users");
 const notificationCountText = computed(() => (notificationCount.value > 99 ? "99+" : String(notificationCount.value)));
 const isSongDetail = computed(() => route.name === "songDetail");
 const detailSongId = computed(() => Number(route.params.id || 0));
@@ -511,7 +535,35 @@ function goBackFromDetail() {
 }
 
 function goLogin() {
-  router.push({ path: "/login", query: { redirect: route.fullPath } });
+  showLoginModal.value = true;
+}
+
+function closeLoginModal() {
+  showLoginModal.value = false;
+}
+
+function handleLoginSuccess(payload) {
+  closeLoginModal();
+  refreshAuthAndNotifications();
+  const nextPath = payload?.path || route.fullPath;
+  if (nextPath !== route.fullPath) {
+    router.replace(nextPath);
+  }
+}
+
+function handleLoginRegister() {
+  closeLoginModal();
+  router.push({
+    path: "/register",
+    query: {
+      from: "front",
+      redirect: route.fullPath,
+    },
+  });
+}
+
+function goAdminWorkbench() {
+  router.push("/index");
 }
 
 function refreshAuthState() {
@@ -521,6 +573,7 @@ function refreshAuthState() {
   const nextAuthState = readAuthState();
   authState.token = nextAuthState.token;
   authState.sessionTable = nextAuthState.sessionTable;
+  restorePlayerForCurrentSession();
   if (!authState.token || authState.sessionTable !== "users") {
     notificationCount.value = 0;
   }
@@ -565,6 +618,7 @@ function handleNotificationChanged(event) {
 
 function logout() {
   clearAuthStorage();
+  restorePlayerForCurrentSession({ clearGuest: true });
   refreshAuthAndNotifications();
   notifyAuthChanged();
   router.push("/discover");
@@ -782,8 +836,9 @@ function applyDetailScrollLock(locked) {
 
 function ensureLogin() {
   refreshAuthState();
-  if (isLoggedIn.value) return true;
-  router.push({ path: "/login", query: { redirect: route.fullPath } });
+  if (isFrontUserLoggedIn.value) return true;
+  ElMessage.warning(T.loginFirst);
+  goLogin();
   return false;
 }
 
@@ -991,6 +1046,19 @@ watch(
 );
 
 watch(
+  () => route.query.login,
+  (value) => {
+    if (value === "1" && !isLoggedIn.value) {
+      showLoginModal.value = true;
+      const nextQuery = { ...route.query };
+      delete nextQuery.login;
+      router.replace({ path: route.path, query: nextQuery });
+    }
+  },
+  { immediate: true }
+);
+
+watch(
   () => currentSource.value,
   async (source) => {
     if (!audioRef.value) return;
@@ -1087,6 +1155,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .public-shell {
+  --public-header-height: 106px;
   min-height: 100vh;
   padding-bottom: 68px;
   overflow-x: hidden;
@@ -1095,6 +1164,10 @@ onBeforeUnmount(() => {
     linear-gradient(180deg, #dff4ff 0%, #cbeafe 42%, #eaf8ff 100%);
   color: #244055;
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.public-shell:not(.immersive) {
+  padding-top: var(--public-header-height);
 }
 
 .public-shell.immersive {
@@ -1113,10 +1186,34 @@ onBeforeUnmount(() => {
   color: #516170;
 }
 
+.public-shell.login-modal-open .header-wrap,
+.public-shell.login-modal-open .main-wrap,
+.public-shell.login-modal-open .player-bar {
+  filter: blur(8px);
+  transform: scale(1.01);
+  pointer-events: none;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.front-login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(12, 34, 51, 0.2);
+}
+
 .header-wrap {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 30;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  box-shadow: 0 10px 24px rgba(15, 61, 94, 0.14);
 }
 
 .topbar {
@@ -2112,6 +2209,10 @@ audio {
 }
 
 @media (max-width: 1200px) {
+  .public-shell {
+    --public-header-height: 152px;
+  }
+
   .topbar {
     height: auto;
     padding: 10px 16px;

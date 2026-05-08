@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 
 import { clearAuthStorage, isFrontGuestMode, notifyAuthChanged, readAuthState } from "@/utils/auth";
+import Home from "@/views/home.vue";
 
 const PublicLayout = () => import("@/views/public/PublicLayout.vue");
 const Discover = () => import("@/views/public/Discover.vue");
@@ -11,7 +12,6 @@ const Artists = () => import("@/views/public/Artists.vue");
 const CreatorCenter = () => import("@/views/public/CreatorCenter.vue");
 
 const Center = () => import("@/views/center.vue");
-const Home = () => import("@/views/home.vue");
 const Index = () => import("@/views/index.vue");
 const Login = () => import("@/views/login.vue");
 const NotFound = () => import("@/views/404.vue");
@@ -23,7 +23,6 @@ const Articles = () => import("@/views/modules/articles/list.vue");
 const Banners = () => import("@/views/modules/banners/list.vue");
 const Categories = () => import("@/views/modules/categories/list.vue");
 const Comments = () => import("@/views/modules/comments/list.vue");
-const Interactions = () => import("@/views/modules/interactions/list.vue");
 const Reports = () => import("@/views/modules/reports/list.vue");
 const Songs = () => import("@/views/modules/songs/list.vue");
 const Users = () => import("@/views/modules/users/list.vue");
@@ -37,8 +36,10 @@ const routes = [
       { path: "/discover", name: "discover", component: Discover },
       { path: "/playlists", name: "playlists", component: Playlists },
       { path: "/artists", name: "artists", component: Artists },
+      { path: "/artists/:name", name: "artistDetail", component: Artists },
       { path: "/song/:id", name: "songDetail", component: SongDetail },
-      { path: "/articles/:id", name: "articleDetail", component: ArticleDetail },
+      { path: "/news/:id", name: "articleDetail", component: ArticleDetail },
+      { path: "/articles/:id", redirect: (to) => ({ name: "articleDetail", params: { id: to.params.id } }) },
       {
         path: "/creator",
         name: "creator",
@@ -60,7 +61,6 @@ const routes = [
       { path: "/banners", name: "banners", component: Banners },
       { path: "/categories", name: "categories", component: Categories },
       { path: "/comments", name: "comments", component: Comments },
-      { path: "/interactions", name: "interactions", component: Interactions },
       { path: "/reports", name: "reports", component: Reports },
       { path: "/songs", name: "songs", component: Songs },
       { path: "/users", name: "users", component: Users },
@@ -71,7 +71,7 @@ const routes = [
   { path: "/:pathMatch(.*)*", name: "notFound", component: NotFound },
 ];
 
-const ADMIN_ROUTE_PREFIXES = [
+const ADMIN_ROUTES = new Set([
   "/index",
   "/center",
   "/updatePassword",
@@ -80,11 +80,10 @@ const ADMIN_ROUTE_PREFIXES = [
   "/banners",
   "/categories",
   "/comments",
-  "/interactions",
   "/reports",
   "/songs",
   "/users",
-];
+]);
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -110,7 +109,7 @@ router.afterEach(() => {
 
 router.beforeEach((to, _from, next) => {
   const { token, sessionTable } = readAuthState();
-  const isAdminRoute = ADMIN_ROUTE_PREFIXES.some((prefix) => to.path === prefix || to.path.startsWith(`${prefix}/`));
+  const isAdminRoute = ADMIN_ROUTES.has(to.path);
 
   if (token && sessionTable === "users" && isAdminRoute) {
     next({ path: "/creator" });

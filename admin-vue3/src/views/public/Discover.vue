@@ -86,14 +86,35 @@
 
         <section class="article-section" v-if="articleList.length">
           <div class="article-head">
-            <h3>{{ T.articleTitle }}</h3>
+            <div>
+              <span class="section-kicker">Music News</span>
+              <h3>{{ T.articleTitle }}</h3>
+            </div>
+            <p>精选平台动态、原创音乐资讯与创作故事</p>
           </div>
           <div class="article-grid">
-            <article v-for="item in articleList" :key="item.id" class="article-card" @click="goArticle(item.id)">
-              <img v-if="item.picture" :src="coverUrl(item.picture)" alt="article" />
+            <article
+              v-for="item in articleList"
+              :key="item.id"
+              class="article-card"
+              role="button"
+              tabindex="0"
+              @click="goArticle(item.id)"
+              @keydown.enter.prevent="goArticle(item.id)"
+              @keydown.space.prevent="goArticle(item.id)"
+            >
+              <div class="article-cover">
+                <img v-if="item.picture" :src="articleCoverUrl(item.picture)" alt="音乐资讯封面" />
+                <span v-else>资讯</span>
+              </div>
               <div class="article-body">
-                <strong>{{ item.title }}</strong>
-                <p>{{ item.introduction || item.content || T.articleEmpty }}</p>
+                <div class="article-meta">
+                  <span>音乐资讯</span>
+                  <time>{{ formatArticleDate(item.addtime) }}</time>
+                </div>
+                <strong>{{ item.title || "未命名资讯" }}</strong>
+                <p>{{ articleSummary(item) }}</p>
+                <span class="read-more">阅读全文</span>
               </div>
             </article>
           </div>
@@ -130,7 +151,16 @@
             </button>
           </div>
           <div class="singer-list">
-            <article v-for="item in singerList" :key="item.name + item.cover">
+            <article
+              v-for="item in singerList"
+              :key="item.name + item.cover"
+              class="singer-item"
+              role="button"
+              tabindex="0"
+              @click="goSinger(item)"
+              @keydown.enter.prevent="goSinger(item)"
+              @keydown.space.prevent="goSinger(item)"
+            >
               <img :src="coverUrl(item.cover)" alt="singer" />
               <div>
                 <strong>{{ item.name }}</strong>
@@ -197,6 +227,8 @@ T.userIdentity = "用户";
 T.queueNext = "\u4e0b\u4e00\u9996\u64ad\u653e";
 T.queuedNext = "\u5df2\u6dfb\u52a0\u5230\u4e0b\u4e00\u9996";
 T.queueNeedAudio = "\u8be5\u4f5c\u54c1\u6682\u65e0\u53ef\u64ad\u653e\u6587\u4ef6";
+T.articleTitle = "音乐资讯";
+T.articleEmpty = "暂无简介";
 
 const route = useRoute();
 const router = useRouter();
@@ -272,10 +304,34 @@ function coverUrl(value) {
   return `${baseUrl}${value || ""}`;
 }
 
+function articleCoverUrl(value) {
+  const [first] = String(value || "").split(",").filter(Boolean);
+  if (!first) return "";
+  return first.startsWith("http") ? first : `${baseUrl}${first}`;
+}
+
+function stripHtml(value) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function articleSummary(item) {
+  const text = stripHtml(item?.introduction || item?.content || T.articleEmpty);
+  return text.length > 86 ? `${text.slice(0, 86)}...` : text;
+}
+
+function formatArticleDate(value) {
+  if (!value) return "最新发布";
+  return String(value).slice(0, 10);
+}
+
 function bannerImage(item) {
   if (!item) return "";
   if (item.shipinfengmian) return `${baseUrl}${item.shipinfengmian}`;
-  if (item.value) return `${baseUrl}${item.value}`;
+  if (item.value) return `${baseUrl}${String(item.value).split(",").filter(Boolean)[0] || ""}`;
   return "";
 }
 
@@ -317,7 +373,17 @@ function goDetail(songOrId) {
 }
 
 function goArticle(id) {
-  router.push(`/articles/${id}`);
+  if (!id) return;
+  router.push({ name: "articleDetail", params: { id } });
+}
+
+function goSinger(item) {
+  const singerName = String(item?.name || "").trim();
+  if (!singerName) {
+    router.push("/artists");
+    return;
+  }
+  router.push({ name: "artistDetail", params: { name: singerName } });
 }
 
 function goCreator() {
@@ -824,48 +890,131 @@ select {
 }
 
 .article-section {
-  margin-top: 28px;
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid #e6edf5;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.article-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.section-kicker {
+  display: inline-flex;
+  margin-bottom: 2px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.article-head p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .article-grid {
-  margin-top: 16px;
+  margin-top: 12px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .article-card {
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  min-height: 96px;
   border: 1px solid #ececec;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   background: #fff;
   cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
-.article-card img {
-  width: 120px;
+.article-card:hover,
+.article-card:focus-visible {
+  border-color: #9dcced;
+  background: #f8fbff;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.article-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 700;
+  background: #eaf3fb;
+}
+
+.article-cover img {
+  width: 100%;
   height: 100%;
-  min-height: 92px;
   object-fit: cover;
 }
 
 .article-body {
-  padding: 12px 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.article-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.article-meta span {
+  color: #2563eb;
+  font-weight: 700;
 }
 
 .article-body strong {
   display: block;
-  color: #202020;
+  overflow: hidden;
+  color: #172033;
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .article-body p {
-  margin-top: 8px;
-  color: #666;
-  font-size: 13px;
-  line-height: 1.6;
+  display: -webkit-box;
+  margin-top: 5px;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.read-more {
+  margin-top: auto;
+  padding-top: 6px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .right {
@@ -1006,6 +1155,19 @@ select {
   background: #fafafa;
 }
 
+.singer-item {
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.singer-item:hover,
+.singer-item:focus-visible {
+  background: #eef7fb;
+  box-shadow: 0 8px 18px rgba(47, 134, 209, 0.12);
+  outline: none;
+  transform: translateX(2px);
+}
+
 .singer-list img {
   width: 56px;
   height: 56px;
@@ -1037,12 +1199,17 @@ select {
 }
 
 @media (max-width: 860px) {
-  .song-grid,
-  .article-grid {
+  .song-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .hot-head {
+  .article-grid,
+  .article-card {
+    grid-template-columns: 1fr;
+  }
+
+  .hot-head,
+  .article-head {
     grid-template-columns: 1fr;
     gap: 10px;
   }
@@ -1058,17 +1225,9 @@ select {
     grid-template-columns: 1fr;
   }
 
-  .article-card {
-    grid-template-columns: 1fr;
-  }
-
-  .article-card img {
+  .article-cover {
     width: 100%;
-    height: 160px;
-  }
-
-  .article-body {
-    padding: 12px;
+    height: 128px;
   }
 }
 </style>

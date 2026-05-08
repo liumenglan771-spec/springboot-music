@@ -78,7 +78,7 @@ public class ReportsController extends com.jlwl.springbooton398v4.modules.common
         if (!canReadRecord(authUser, id)) {
             return forbidden();
         }
-        return R.ok().putValue("data", sanitizeReportRow(readRecord(id, authUser)));
+        return R.ok().putValue("data", enrichReportDetail(readRecord(id, authUser)));
     }
 
     @Override
@@ -88,7 +88,7 @@ public class ReportsController extends com.jlwl.springbooton398v4.modules.common
         if (!canReadRecord(authUser, id)) {
             return forbidden();
         }
-        return R.ok().putValue("data", sanitizeReportRow(readRecord(id, authUser)));
+        return R.ok().putValue("data", enrichReportDetail(readRecord(id, authUser)));
     }
 
     @Override
@@ -202,6 +202,45 @@ public class ReportsController extends com.jlwl.springbooton398v4.modules.common
         return sanitized;
     }
 
+    private Map<String, Object> enrichReportDetail(Map<String, Object> row) {
+        Long reporterId = row == null ? 0L : toLong(row.get("reporterid"));
+        Map<String, Object> sanitized = sanitizeReportRow(row);
+        if (sanitized != null) {
+            enrichReporterProfile(sanitized, reporterId);
+        }
+        return sanitized;
+    }
+
+    private void enrichReporterProfile(Map<String, Object> report, Long reporterId) {
+        if (reporterId <= 0) {
+            return;
+        }
+        try {
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
+                    select yonghuzhanghao, yonghuxingming
+                    from users
+                    where id = ?
+                    limit 1
+                    """, reporterId);
+            if (rows.isEmpty()) {
+                report.putIfAbsent("reporterLabel", "用户 #" + reporterId);
+                return;
+            }
+            Map<String, Object> user = rows.getFirst();
+            String account = firstNonBlank(user.get("yonghuzhanghao"));
+            String name = firstNonBlank(user.get("yonghuxingming"));
+            if (!account.isEmpty()) {
+                report.put("reporterUsername", account);
+            }
+            if (!name.isEmpty()) {
+                report.put("reporterName", name);
+            }
+            report.put("reporterLabel", firstNonBlank(name, account, "用户 #" + reporterId));
+        } catch (RuntimeException ignored) {
+            report.putIfAbsent("reporterLabel", "用户 #" + reporterId);
+        }
+    }
+
     private String reportTimeFor(Object reportIdValue, Object fallbackValue) {
         Long reportId = toLong(reportIdValue);
         if (reportId <= 0) {
@@ -248,8 +287,7 @@ public class ReportsController extends com.jlwl.springbooton398v4.modules.common
         return "reporterid".equalsIgnoreCase(key)
                 || "reporterName".equalsIgnoreCase(key)
                 || "reporterUsername".equalsIgnoreCase(key)
-                || "yonghuzhanghao".equals(key)
-                || "yonghuxingming".equals(key);
+                || "reporterLabel".equalsIgnoreCase(key);
     }
 
     private String normalizeAuditStatus(Object value) {

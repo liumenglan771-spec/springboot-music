@@ -1,7 +1,7 @@
 <template>
   <header class="admin-header">
     <div class="brand-block">
-      <div class="brand-mark">管</div>
+      <div class="brand-mark">AMD</div>
       <div class="brand-copy">
         <strong>{{ projectName }}</strong>
         <span>{{ currentModule }}</span>
@@ -35,7 +35,7 @@ import { useRoute, useRouter } from "vue-router";
 import http from "@/utils/http";
 import storage from "@/utils/storage";
 import base from "@/utils/base";
-import { buildLoggedOutFrontUrl, clearAuthStorage, notifyAuthChanged } from "@/utils/auth";
+import { clearAuthStorage, disableFrontGuestMode, notifyAuthChanged } from "@/utils/auth";
 
 const router = useRouter();
 const route = useRoute();
@@ -53,7 +53,6 @@ const titleMap = {
   banners: "轮播图管理",
   categories: "音乐分类",
   comments: "评论管理",
-  interactions: "收藏点赞",
   reports: "举报管理",
   songs: "音乐分享",
   users: "用户管理",
@@ -81,17 +80,19 @@ function updateNow() {
 }
 
 function logout() {
-  storage.clear();
+  clearAuthStorage();
+  notifyAuthChanged();
   router.replace({ name: "login" });
 }
 
 function goFront() {
-  clearAuthStorage();
+  disableFrontGuestMode();
   notifyAuthChanged();
-  window.location.href = buildLoggedOutFrontUrl();
+  router.push("/discover");
 }
 
 function goHome() {
+  if (route.path === "/index" || route.name === "home") return;
   router.push("/index");
 }
 
@@ -125,6 +126,9 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
   height: 76px;
   display: grid;
   grid-template-columns: minmax(240px, 1fr) auto minmax(360px, 1fr);
@@ -152,14 +156,14 @@ onBeforeUnmount(() => {
 }
 
 .brand-mark {
-  width: 44px;
+  width: 62px;
   height: 44px;
   display: grid;
   place-items: center;
   border-radius: 8px;
   color: #fff;
   background: linear-gradient(135deg, #2563eb, #14b8a6);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 

@@ -92,9 +92,9 @@
         <div class="line">
           <span class="label">{{ T.reportStatus }}</span>
           <button class="chip" :class="{ active: !selectedReportStatus }" @click="selectedReportStatus = ''">{{ T.all }}</button>
-          <button class="chip" :class="{ active: selectedReportStatus === '\u5426' }" @click="selectedReportStatus = '\u5426'">{{ T.reportPending }}</button>
-          <button class="chip" :class="{ active: selectedReportStatus === '\u662f' }" @click="selectedReportStatus = '\u662f'">\u901a\u8fc7</button>
-          <button class="chip" :class="{ active: selectedReportStatus === '\u4e0d\u901a\u8fc7' }" @click="selectedReportStatus = '\u4e0d\u901a\u8fc7'">\u4e0d\u901a\u8fc7</button>
+          <button class="chip" :class="{ active: selectedReportStatus === 'pending' }" @click="selectedReportStatus = 'pending'">{{ T.reportPending }}</button>
+          <button class="chip" :class="{ active: selectedReportStatus === 'approved' }" @click="selectedReportStatus = 'approved'">已通过</button>
+          <button class="chip" :class="{ active: selectedReportStatus === 'rejected' }" @click="selectedReportStatus = 'rejected'">已驳回</button>
           <button class="reset" @click="resetFilters">{{ T.resetFilter }}</button>
         </div>
       </section>
@@ -509,7 +509,7 @@ const currentTitle = computed(() => {
 });
 const createdText = computed(() => {
   if (activeTab.value === "profile") {
-    return `${T.profileName}锛?{currentUserDisplayName.value || "-"}`;
+    return `${T.profileName}：${currentUserDisplayName.value || "-"}`;
   }
   const value = rows.value[0]?.favoriteAddtime || rows.value[0]?.addtime;
   if (!value) return T.createdNow;
@@ -617,8 +617,8 @@ function reportTypeText(item) {
 }
 
 function reportStatusText(status) {
-  if (status === "\u662f" || status === "\u901a\u8fc7") return "\u901a\u8fc7";
-  if (status === "\u4e0d\u901a\u8fc7") return "\u4e0d\u901a\u8fc7";
+  if (status === "approved" || status === "\u662f" || status === "\u901a\u8fc7") return "已通过";
+  if (status === "rejected" || status === "\u4e0d\u901a\u8fc7") return "已驳回";
   return T.reportPending;
 }
 
@@ -759,54 +759,54 @@ async function openNotificationSong(item) {
 }
 
 function formatNotification(item) {
-  const actor = item.actor || "Someone";
-  const songName = item.songName || "your song";
+  const actor = item.actor || "有用户";
+  const songName = item.songName || "你的作品";
   if (item.type === "comment_song") {
     return {
       ...item,
-      title: `${actor} commented on your song`,
-      description: `${songName}: ${item.content || "New comment"}`,
+      title: `${actor}评论了你的作品`,
+      description: `${songName}：${item.content || "有新的评论"}`,
     };
   }
   if (item.type === "like_song") {
     return {
       ...item,
-      title: `${actor} liked your song`,
-      description: `${songName} received a new like`,
+      title: `${actor}点赞了你的作品`,
+      description: `《${songName}》收到新的点赞`,
     };
   }
   if (item.type === "favorite_song") {
     return {
       ...item,
-      title: `${actor} favorited your song`,
-      description: `${songName} was added to favorites`,
+      title: `${actor}收藏了你的作品`,
+      description: `《${songName}》被加入收藏`,
     };
   }
   if (item.type === "like_comment") {
     return {
       ...item,
-      title: `${actor} liked your comment`,
-      description: item.targetContent || "Your comment received a like",
+      title: `${actor}点赞了你的评论`,
+      description: item.targetContent || "你的评论收到新的点赞",
     };
   }
   if (item.type === "report_song") {
     return {
       ...item,
-      title: "Your song was reported",
-      description: `${songName}: ${item.reason || "No reason provided"}`,
+      title: "你的作品被举报",
+      description: `《${songName}》：${item.reason || "未填写举报原因"}`,
     };
   }
   if (item.type === "report_comment") {
     return {
       ...item,
-      title: "Your comment was reported",
-      description: item.reason || item.targetContent || "Your comment received a report",
+      title: "你的评论被举报",
+      description: item.reason || item.targetContent || "你的评论收到新的举报",
     };
   }
   return {
     ...item,
-    title: `${actor} replied to your comment`,
-    description: item.content || item.targetContent || "Your comment has a new reply",
+    title: `${actor}回复了你的评论`,
+    description: item.content || item.targetContent || "你的评论有新的回复",
   };
 }
 

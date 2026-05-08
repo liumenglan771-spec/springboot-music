@@ -150,7 +150,7 @@
             min-width="120"
           />
           <el-table-column
-            width="260"
+            width="220"
             :align="contents.tableAlign"
             :header-align="contents.tableAlign"
             label="操作"
@@ -184,12 +184,6 @@
       @saved="handleAddOrUpdateSaved"
       @cancel="closeAddOrUpdate"
     />
-    <reports-cross-add-or-update
-      v-if="reportCrossAddOrUpdateFlag"
-      ref="reportCrossAddOrUpdate"
-      @saved="handleReportCrossSaved"
-      @cancel="closeReportCrossAddOrUpdate"
-    />
   </div>
 </template>
 
@@ -199,11 +193,9 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 import AddOrUpdate from "./add-or-update.vue";
-import ReportsCrossAddOrUpdate from "../reports/add-or-update";
 import base from "@/utils/base";
 import { useAdminListPage } from "@/composables/useAdminListPage";
 import http from "@/utils/http";
-import storage from "@/utils/storage";
 import { isAuth } from "@/utils/utils";
 import {
   headerCellStyle as createHeaderCellStyle,
@@ -214,14 +206,12 @@ const router = useRouter();
 const route = useRoute();
 const baseInfo = base.get();
 const addOrUpdate = ref(null);
-const reportCrossAddOrUpdate = ref(null);
 const activeFilterTips = ref([]);
 const tableContentRef = ref(null);
 const tableHeight = ref(460);
 
 const categoryOptions = ref([]);
 const quyuOptions = ref([]);
-const reportCrossAddOrUpdateFlag = ref(false);
 const initialSearch = () => ({
   key: "",
   categories: "",
@@ -336,48 +326,6 @@ function clearRouteFilters() {
   });
 }
 
-function closeReportCrossAddOrUpdate() {
-  reportCrossAddOrUpdateFlag.value = false;
-  showFlag.value = true;
-}
-
-function handleReportCrossSaved() {
-  closeReportCrossAddOrUpdate();
-  search();
-}
-
-function reportCrossAddOrUpdateHandler(row, type, crossOptAudit, statusColumnName, tips, statusColumnValue) {
-  showFlag.value = false;
-  addOrUpdateFlag.value = false;
-  reportCrossAddOrUpdateFlag.value = true;
-  storage.set("crossObj", row);
-  storage.set("crossTable", "songs");
-  storage.set("statusColumnName", statusColumnName);
-  storage.set("statusColumnValue", statusColumnValue);
-  storage.set("tips", tips);
-  if (statusColumnName && !statusColumnName.startsWith("[")) {
-    const source = storage.getObj("crossObj");
-    for (const key in source) {
-      if (key === statusColumnName && source[key] === statusColumnValue) {
-        ElMessage({
-          message: tips,
-          type: "success",
-          duration: 1500,
-          onClose: () => {
-            getDataList();
-          },
-        });
-        showFlag.value = true;
-        reportCrossAddOrUpdateFlag.value = false;
-        return;
-      }
-    }
-  }
-  nextTick(() => {
-    reportCrossAddOrUpdate.value?.init(row.id, type);
-  });
-}
-
 function commentListHandler(id) {
   router.push({ path: "/comments", query: { refid: id } });
 }
@@ -422,17 +370,6 @@ function getTableActions(row) {
       fontFlag: "0",
       label: "详情",
       onClick: () => addOrUpdateHandler(row.id, "info"),
-    },
-    {
-      key: "report",
-      show: isAuth("songs", "举报"),
-      type: "success",
-      iconFlag: contents.tableBtnIcon,
-      iconPosition: contents.tableBtnIconPosition,
-      iconName: "el-icon-warning-outline",
-      fontFlag: "0",
-      label: "举报",
-      onClick: () => reportCrossAddOrUpdateHandler(row, "cross", "", "", ""),
     },
     {
       key: "comment",

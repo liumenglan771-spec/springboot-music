@@ -17,10 +17,7 @@ import IndexMain from "@/components/index/IndexMain.vue";
 <style lang="scss" scoped>
 .admin-shell {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 20%),
-    radial-gradient(circle at right 15%, rgba(14, 165, 233, 0.08), transparent 18%),
-    linear-gradient(180deg, #eff4fb, #e9f0f8);
+  background: #f4f7fb;
 }
 
 .admin-layout {

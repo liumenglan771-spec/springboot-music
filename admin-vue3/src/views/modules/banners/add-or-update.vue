@@ -7,24 +7,28 @@
       :rules="rules"
       label-width="90px"
     >
-      <el-form-item label="名称" prop="name">
+      <el-form-item label="轮播名称" prop="name">
         <el-input
           v-model="ruleForm.name"
-          placeholder="请输入名称"
+          placeholder="请输入轮播名称"
           :readonly="type === 'info' || ro.name"
+          clearable
         />
       </el-form-item>
 
-      <el-form-item label="图片资源" prop="value">
+      <el-form-item label="轮播图" prop="value">
         <template v-if="type !== 'info' && !ro.value">
-          <file-upload
-            tip="点击上传图片"
-            action="file/upload"
-            :limit="3"
-            :multiple="true"
-            :file-urls="ruleForm.value || ''"
-            @change="valueUploadChange"
-          />
+          <div class="upload-control">
+            <file-upload
+              tip="建议上传宽幅图片，前台首页将直接使用该图展示"
+              action="file/upload"
+              :limit="1"
+              :multiple="false"
+              accept="image"
+              :file-urls="ruleForm.value || ''"
+              @change="valueUploadChange"
+            />
+          </div>
         </template>
         <div v-else class="preview-list">
           <img
@@ -80,7 +84,8 @@ const ruleForm = reactive({
 });
 
 const rules = {
-  name: [{ required: true, message: "名称不能为空", trigger: "blur" }],
+  name: [{ required: true, message: "轮播名称不能为空", trigger: "blur" }],
+  value: [{ required: true, message: "请上传轮播图", trigger: "change" }],
 };
 
 async function info(currentId) {
@@ -151,6 +156,7 @@ function back() {
 
 function valueUploadChange(fileUrls) {
   ruleForm.value = fileUrls;
+  ruleFormRef.value?.validateField("value");
 }
 
 async function init(currentId, currentType) {
@@ -178,14 +184,28 @@ defineExpose({ init });
 }
 
 .detail-form-content {
-  padding: 12px;
+  max-width: 760px;
+  padding: 18px 12px;
   background: transparent;
+}
+
+.upload-control {
+  width: 100%;
 }
 
 .preview-list {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.preview-list img {
+  width: 180px;
+  height: 96px;
+  border-radius: 6px;
+  border: 1px solid #dce3ee;
+  object-fit: cover;
+  background: #f7f9fc;
 }
 
 .btn-row :deep(.el-button) {

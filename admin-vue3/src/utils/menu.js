@@ -6,30 +6,11 @@ const menu = {
       {
         backMenu: [
           {
-            menu: "用户管理",
-            child: [
-              {
-                appFrontIcon: "cuIcon-explore",
-                buttons: COMMON_BUTTONS,
-                menu: "用户管理",
-                menuJump: "List",
-                tableName: "users",
-              },
-            ],
-          },
-          {
             menu: "内容管理",
             child: [
               {
-                appFrontIcon: "cuIcon-brand",
-                buttons: COMMON_BUTTONS,
-                menu: "音乐分类",
-                menuJump: "List",
-                tableName: "categories",
-              },
-              {
                 appFrontIcon: "cuIcon-qrcode",
-                buttons: ["查看", "修改", "删除", "查看评论", "举报"],
+                buttons: ["新增", "查看", "修改", "删除", "查看评论"],
                 menu: "音乐分享",
                 menuJump: "List",
                 tableName: "songs",
@@ -48,6 +29,20 @@ const menu = {
                 menuJump: "List",
                 tableName: "banners",
               },
+              {
+                appFrontIcon: "cuIcon-brand",
+                buttons: COMMON_BUTTONS,
+                menu: "音乐分类",
+                menuJump: "List",
+                tableName: "categories",
+              },
+              {
+                appFrontIcon: "cuIcon-message",
+                buttons: COMMON_BUTTONS,
+                menu: "评论管理",
+                menuJump: "List",
+                tableName: "comments",
+              },
             ],
           },
           {
@@ -60,26 +55,24 @@ const menu = {
                 menuJump: "List",
                 tableName: "reports",
               },
+            ],
+          },
+          {
+            menu: "账号管理",
+            child: [
+              {
+                appFrontIcon: "cuIcon-explore",
+                buttons: COMMON_BUTTONS,
+                menu: "用户管理",
+                menuJump: "List",
+                tableName: "users",
+              },
               {
                 appFrontIcon: "cuIcon-profile",
                 buttons: COMMON_BUTTONS,
                 menu: "管理员管理",
                 menuJump: "List",
                 tableName: "admins",
-              },
-              {
-                appFrontIcon: "cuIcon-favor",
-                buttons: COMMON_BUTTONS,
-                menu: "收藏点赞管理",
-                menuJump: "List",
-                tableName: "interactions",
-              },
-              {
-                appFrontIcon: "cuIcon-message",
-                buttons: COMMON_BUTTONS,
-                menu: "评论管理",
-                menuJump: "List",
-                tableName: "comments",
               },
             ],
           },
@@ -123,13 +116,6 @@ const menu = {
                 menu: "举报记录",
                 menuJump: "List",
                 tableName: "reports",
-              },
-              {
-                appFrontIcon: "cuIcon-favor",
-                buttons: COMMON_BUTTONS,
-                menu: "收藏点赞",
-                menuJump: "List",
-                tableName: "interactions",
               },
             ],
           },

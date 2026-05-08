@@ -42,7 +42,7 @@
 
 <script setup>
 import { computed, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 
 import http from "@/utils/http";
@@ -79,6 +79,7 @@ const T = {
 };
 
 const router = useRouter();
+const route = useRoute();
 const formRef = ref(null);
 const tableName = ref(storage.get("loginTable") || "users");
 
@@ -136,7 +137,26 @@ const rules = computed(() => ({
   lianxidianhua: [{ validator: validateMobile, trigger: "blur" }],
 }));
 
+function resolveFrontLoginTarget() {
+  const redirect = typeof route.query.redirect === "string" && route.query.redirect.startsWith("/")
+    ? route.query.redirect
+    : "/discover";
+  const [pathWithQuery, hash = ""] = redirect.split("#");
+  const [path, queryText = ""] = pathWithQuery.split("?");
+  const query = Object.fromEntries(new URLSearchParams(queryText));
+  query.login = "1";
+  return {
+    path: path || "/discover",
+    query,
+    hash: hash ? `#${hash}` : "",
+  };
+}
+
 function goBack() {
+  if (route.query.from === "front") {
+    router.push(resolveFrontLoginTarget());
+    return;
+  }
   router.push({ path: "/login" });
 }
 
@@ -162,7 +182,13 @@ function register() {
           message: T.registerSuccess,
           type: "success",
           duration: 1500,
-          onClose: () => router.replace({ path: "/login" }),
+          onClose: () => {
+            if (route.query.from === "front") {
+              router.replace(resolveFrontLoginTarget());
+              return;
+            }
+            router.replace({ path: "/login" });
+          },
         });
         return;
       }
@@ -177,18 +203,41 @@ function register() {
 
 <style lang="scss" scoped>
 .register-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.register-page::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  z-index: 0;
   background:
-    linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.35)),
-    url(http://codegen.caihongy.cn/20211112/0aabc10bd3944b1aa7627f2f574326fc.png) center/cover no-repeat;
+    radial-gradient(circle at top left, rgba(167, 220, 255, 0.72), transparent 36%),
+    radial-gradient(circle at 80% 18%, rgba(79, 180, 255, 0.38), transparent 30%),
+    linear-gradient(180deg, #dff4ff 0%, #cbeafe 42%, #eaf8ff 100%);
+  filter: blur(10px);
+  transform: scale(1.04);
+}
+
+.register-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .register-card {
+  position: relative;
+  z-index: 2;
   width: 460px;
   padding: 32px 28px 24px;
   border-radius: 18px;

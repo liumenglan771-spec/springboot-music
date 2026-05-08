@@ -4,7 +4,7 @@
       <div class="nav-hero">
         <span class="nav-role">{{ roleName }}</span>
         <strong>{{ adminName }}</strong>
-        <p>通过左侧入口管理音乐、举报、文章、用户和系统内容。</p>
+        <p>通过左侧入口管理账号、音乐内容、文章轮播和审核事项。</p>
       </div>
 
       <div v-for="section in navSections" :key="section.title" class="nav-section">
@@ -56,8 +56,6 @@ const fixedSections = [
     title: "系统总览",
     items: [
       { path: "/index", label: "工作台", hint: "查看平台数据和待处理事项。" },
-      { path: "/center", label: "个人中心", hint: "维护当前账号资料。" },
-      { path: "/updatePassword", label: "修改密码", hint: "更新当前登录密码。" },
     ],
   },
 ];
@@ -97,12 +95,13 @@ function resolveHint(tableName) {
     comments: "查看和处理评论内容。",
     reports: "审核用户举报和处理反馈。",
     users: "查看注册用户资料。",
-    interactions: "查看收藏和点赞记录。",
   }[tableName] || "打开当前模块。";
 }
 
 function go(path) {
-  router.push(normalizePath(path));
+  const target = normalizePath(path);
+  if (isActive(target)) return;
+  router.push(target);
 }
 
 function isActive(path) {
@@ -123,7 +122,7 @@ function isActive(path) {
 
 .nav-sticky {
   position: sticky;
-  top: 18px;
+  top: 94px;
   height: calc(100vh - 112px);
   overflow-y: auto;
   padding: 0 18px 24px 0;

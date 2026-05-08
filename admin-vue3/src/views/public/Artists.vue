@@ -1,8 +1,8 @@
 ﻿<template>
   <section class="artists-page" v-loading="loading">
-    <section class="hero-panel" v-if="featuredSinger">
+    <section class="hero-panel" :class="{ 'detail-hero': isSingerDetail }" v-if="featuredSinger">
       <div class="hero-main">
-        <span class="eyebrow">{{ T.singerHot }}</span>
+        <span class="eyebrow">{{ isSingerDetail ? T.singerProfile : T.singerHot }}</span>
         <h1>{{ featuredSinger.name }}</h1>
         <p class="summary">{{ featuredSinger.description }}</p>
         <div class="hero-stats">
@@ -21,7 +21,8 @@
         </div>
         <div class="hero-actions">
           <button class="primary" @click="playSinger(featuredSinger)">{{ T.playHotSongs }}</button>
-          <button @click="selectSinger(featuredSinger.id, { scroll: true })">{{ T.viewWorks }}</button>
+          <button v-if="!isSingerDetail" @click="selectSinger(featuredSinger.id, { scroll: true })">{{ T.viewWorks }}</button>
+          <button v-else @click="goArtists">{{ T.backArtists }}</button>
         </div>
       </div>
       <div class="hero-cover">
@@ -29,7 +30,7 @@
       </div>
     </section>
 
-    <section class="filter-bar">
+    <section v-if="!isSingerDetail" class="filter-bar">
       <button class="chip" :class="{ active: !activeStyle }" @click="activeStyle = ''">{{ T.all }}</button>
       <button
         v-for="style in styleTags"
@@ -42,7 +43,7 @@
       </button>
     </section>
 
-    <section class="layout-grid">
+    <section v-if="!isSingerDetail" class="layout-grid">
       <div class="singer-grid">
         <article
           v-for="item in filteredSingers"
@@ -77,7 +78,7 @@
       </aside>
     </section>
 
-    <section ref="worksPanelRef" class="works-panel" v-if="selectedSinger">
+    <section ref="worksPanelRef" class="works-panel" :class="{ 'detail-works': isSingerDetail }" v-if="selectedSinger">
       <div class="section-head">
         <div>
           <h3>{{ selectedSinger.name }} {{ T.workTitleSuffix }}</h3>
@@ -101,6 +102,12 @@
           </div>
         </article>
       </div>
+    </section>
+
+    <section v-else-if="isSingerDetail && !loading" class="empty-panel">
+      <h3>{{ T.noSingerTitle }}</h3>
+      <p>{{ T.noSingerDescPrefix }}{{ targetSingerName }}</p>
+      <button @click="goArtists">{{ T.backArtists }}</button>
     </section>
   </section>
 </template>
@@ -129,6 +136,10 @@ const T = {
   workTitleSuffix: "的作品",
   play: "播放",
   detail: "详情",
+  singerProfile: "歌手主页",
+  backArtists: "返回歌手广场",
+  noSingerTitle: "暂未找到该歌手",
+  noSingerDescPrefix: "当前没有匹配到入驻歌手：",
 };
 
 const route = useRoute();
@@ -141,6 +152,8 @@ const activeSingerId = ref("");
 const activeStyle = ref("");
 const worksPanelRef = ref(null);
 const keyword = computed(() => String(route.query.keyword || "").trim().toLowerCase());
+const targetSingerName = computed(() => String(route.params.name || route.query.singer || "").trim());
+const isSingerDetail = computed(() => !!targetSingerName.value);
 
 const filteredSingers = computed(() => {
   return singers.value.filter((item) => {
@@ -154,8 +167,20 @@ const filteredSingers = computed(() => {
   });
 });
 
-const featuredSinger = computed(() => filteredSingers.value[0] || singers.value[0] || null);
+const routeSinger = computed(() => {
+  if (!targetSingerName.value) return null;
+  return (
+    singers.value.find((item) => item.name === targetSingerName.value) ||
+    singers.value.find((item) => item.name.includes(targetSingerName.value) || targetSingerName.value.includes(item.name)) ||
+    null
+  );
+});
+const featuredSinger = computed(() => {
+  if (isSingerDetail.value) return routeSinger.value;
+  return filteredSingers.value[0] || singers.value[0] || null;
+});
 const selectedSinger = computed(() => {
+  if (isSingerDetail.value) return routeSinger.value;
   if (!filteredSingers.value.length) return singers.value.find((item) => item.id === activeSingerId.value) || null;
   return filteredSingers.value.find((item) => item.id === activeSingerId.value) || filteredSingers.value[0];
 });
@@ -219,6 +244,19 @@ function buildSingers(list) {
       return scoreB - scoreA;
     });
 
+  applyRouteSingerSelection();
+}
+
+function applyRouteSingerSelection() {
+  if (isSingerDetail.value) {
+    if (routeSinger.value) {
+      activeSingerId.value = routeSinger.value.id;
+      return;
+    }
+    activeSingerId.value = "";
+    return;
+  }
+
   if (!singers.value.find((item) => item.id === activeSingerId.value)) {
     activeSingerId.value = singers.value[0]?.id || "";
   }
@@ -233,6 +271,7 @@ async function fetchSongs() {
       params: {
         page: 1,
         limit: 150,
+        keyword: isSingerDetail.value ? targetSingerName.value : undefined,
         sort: "hot",
       },
     });
@@ -260,6 +299,10 @@ function playSong(song, list) {
   playTrack(song, list);
 }
 
+function goArtists() {
+  router.push("/artists");
+}
+
 function goSong(id) {
   const song = selectedSinger.value?.songs?.find((item) => Number(item?.id || 0) === Number(id || 0));
   if (song?.yinleshipin) {
@@ -268,15 +311,16 @@ function goSong(id) {
   router.push(`/song/${id}`);
 }
 
-watch(
-  () => route.query.keyword,
-  () => {
-    fetchSongs();
-  },
-  { immediate: true }
-);
+watch([keyword, targetSingerName], async () => {
+  await fetchSongs();
+  await nextTick();
+  if (isSingerDetail.value) {
+    worksPanelRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}, { immediate: true });
 
 watch(activeStyle, () => {
+  if (isSingerDetail.value) return;
   if (!filteredSingers.value.find((item) => item.id === activeSingerId.value)) {
     activeSingerId.value = filteredSingers.value[0]?.id || singers.value[0]?.id || "";
   }
@@ -308,6 +352,10 @@ watch(activeStyle, () => {
   background:
     radial-gradient(circle at right top, rgba(79, 180, 255, 0.16), transparent 34%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(243, 250, 255, 0.96));
+}
+
+.detail-hero {
+  grid-template-columns: 1fr 300px;
 }
 
 .eyebrow {
@@ -475,6 +523,10 @@ watch(activeStyle, () => {
   padding: 20px 22px;
 }
 
+.detail-works {
+  padding: 24px 28px;
+}
+
 .section-head h3 {
   margin: 0;
   color: #163850;
@@ -564,6 +616,35 @@ watch(activeStyle, () => {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+}
+
+.empty-panel {
+  padding: 36px;
+  border: 1px solid rgba(190, 214, 229, 0.8);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  text-align: center;
+}
+
+.empty-panel h3 {
+  margin: 0;
+  color: #163850;
+  font-size: 24px;
+}
+
+.empty-panel p {
+  margin: 12px 0 20px;
+  color: #6c8090;
+}
+
+.empty-panel button {
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #4fb4ff, #2f86d1);
+  cursor: pointer;
 }
 
 @media (max-width: 1100px) {

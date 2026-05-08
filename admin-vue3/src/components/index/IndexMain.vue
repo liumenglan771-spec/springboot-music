@@ -8,7 +8,14 @@
       </div>
     </section>
     <div class="content-shell" :class="{ plain: isHome }">
-      <router-view />
+      <router-view v-slot="{ Component, route: currentRoute }">
+        <keep-alive include="AdminHome">
+          <component
+            :is="Component"
+            :key="currentRoute.name === 'home' ? 'home' : currentRoute.fullPath"
+          />
+        </keep-alive>
+      </router-view>
     </div>
   </main>
 </template>
@@ -31,7 +38,6 @@ const moduleCopy = {
   reports: { title: "举报管理", desc: "审核用户举报并记录处理结果。" },
   articles: { title: "文章资讯", desc: "维护前台展示的文章资讯内容。" },
   banners: { title: "轮播图管理", desc: "管理首页轮播展示图片。" },
-  interactions: { title: "收藏点赞", desc: "查看用户收藏、点赞等互动记录。" },
 };
 
 const isHome = computed(() => route.name === "home");
@@ -46,7 +52,7 @@ const moduleDesc = computed(() => currentCopy.value.desc);
 <style lang="scss" scoped>
 .admin-main {
   min-width: 0;
-  padding: 20px 22px 24px;
+  padding: 18px 22px 28px;
   box-sizing: border-box;
 }
 
@@ -78,10 +84,10 @@ const moduleDesc = computed(() => currentCopy.value.desc);
 .content-shell {
   min-height: calc(100vh - 194px);
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.12);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 24px 44px rgba(51, 65, 85, 0.08);
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 14px 34px rgba(51, 65, 85, 0.06);
   box-sizing: border-box;
 }
 

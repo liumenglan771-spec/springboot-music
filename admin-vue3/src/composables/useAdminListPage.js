@@ -67,7 +67,7 @@ export function useAdminListPage({ contents, initialSearch, fetchPageData, openF
   function addOrUpdateHandler(id, type) {
     showFlag.value = false;
     addOrUpdateFlag.value = true;
-    const currentType = type !== "info" ? "else" : type;
+    const currentType = type || (id ? "else" : "");
     nextTick(() => {
       openForm?.(id, currentType);
     });
